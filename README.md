@@ -1,50 +1,67 @@
-What is Notepad++ ?
-===================
+# Notepad++ for Linux
 
-[![GitHub release](https://img.shields.io/github/release/notepad-plus-plus/notepad-plus-plus.svg)](../../releases/latest)&nbsp;&nbsp;&nbsp;&nbsp;[![Build Status](https://img.shields.io/github/actions/workflow/status/notepad-plus-plus/notepad-plus-plus/CI_build.yml)](https://github.com/notepad-plus-plus/notepad-plus-plus/actions/workflows/CI_build.yml)
-&nbsp;&nbsp;&nbsp;&nbsp;[![Join the discussions at https://community.notepad-plus-plus.org/](https://notepad-plus-plus.org/assets/images/NppCommunityBadge.svg)](https://community.notepad-plus-plus.org/)
+A native Linux port of [Notepad++](https://notepad-plus-plus.org/), built from Notepad++'s own
+sources with a GTK 3 front end. It is not Wine: Scintilla runs on its GTK backend, and the
+editor reads Notepad++'s language definitions, themes, auto-completion files and icons directly
+from this repository. It runs on Wayland and X11.
 
-Notepad++ is a free (free as in both "free speech" and "free beer") source code
-editor and Notepad replacement that supports several programming languages and
-natural languages. Running in the MS Windows environment, its use is governed by
-[GPL License](LICENSE).
+This is the `linux-port` branch of a Notepad++ fork. The original Notepad++ README (Windows) is in
+[README_Windows.md](README_Windows.md). The Windows build is unaffected by the port.
 
-See the [Notepad++ official site](https://notepad-plus-plus.org/) for more information.
+**Download:** [latest release](https://github.com/oreillymj/notepad-plus-plus/releases/latest):
+a `.deb` for Ubuntu 24.04+ / Debian 13, and RPMs for Fedora and Rocky Linux / RHEL / AlmaLinux 9
+and 10.
 
+![Notepad++ for Linux with the Plugins menu open](linux/docs/screenshots/plugins-menu.png)
 
-Notepad++ GPG Release Key
--------------------------
-_Since the release of version 7.6.5 Notepad++ is signed using GPG with the following key:_
+## What's included
 
-- **Signer:** Notepad++
-- **E-mail:** don.h@free.fr
-- **Key ID:** 0x8D84F46E
-- **Key fingerprint:** 14BC E436 2749 B2B5 1F8C 7122 6C42 9F1D 8D84 F46E
-- **Key type:** RSA 4096/4096
-- **Created:** 2019-03-11
-- **Expires:** 2027-03-13
+- **The editor:** tabs and sessions, syntax highlighting for ~90 languages, all of Notepad++'s
+  themes (including dark ones), folding, bookmarks, change history, multi-caret and column
+  editing, Find / Replace / Find in Files with regular expressions, encodings and EOL conversion,
+  line operations, macros, auto-completion and call tips, Run…, printing and PDF export.
+  [linux/README.md](linux/README.md) has the full feature list and what isn't ported yet.
+- **13 plugins**, rebuilt from their own sources as native Linux plugins, in the
+  [notepad-plus-plus-linux-plugins](https://github.com/oreillymj/notepad-plus-plus-linux-plugins)
+  repository (the `linux/plugins` submodule). The packages include them all:
 
-https://github.com/notepad-plus-plus/notepad-plus-plus/blob/master/nppGpgPub.asc
+  | Plugin | What it does |
+  |---|---|
+  | ComparePlus | compare two files side by side |
+  | EditorConfig | apply `.editorconfig` settings |
+  | Datamodder File Tools | file and text utilities |
+  | FingerText | snippets with tab stops |
+  | HTML Tag | jump between and select matching tags, encode/decode entities |
+  | Indent By Fold | re-indent code by its fold structure |
+  | JsonTools | JSON queries, formatting, tree view and schema validation |
+  | JSON Viewer | JSON tree view and formatting |
+  | MultiClipboard | clipboard history panel |
+  | NppExport | export as HTML or RTF with highlighting |
+  | TextFX | text conversions, quoting, sorting and more |
+  | XML Tools | XML validation, XPath, XSLT and pretty-printing |
+  | YAML Tools | YAML lint (yamllint rules) and Kubernetes manifest validation |
 
+- **A plugin SDK** (`linux/sdk/`) with Notepad++'s plugin headers, so plugins can be ported with
+  few changes.
 
-Supported OS
-------------
+YAML Tools checking a Kubernetes manifest, with MultiClipboard's panel on the right:
 
-All the Windows systems still supported by Microsoft are supported by Notepad++. However, not all Notepad++ users can or want to use the newest system. Here is the [Supported systems information](SUPPORTED_SYSTEM.md) you may need in case you are one of them.
+![YAML validation results and the About dialog](linux/docs/screenshots/yaml-validation.webp)
 
+## Building
 
+```sh
+git clone -b linux-port --recurse-submodules https://github.com/oreillymj/notepad-plus-plus.git
+cd notepad-plus-plus
+linux/build.sh deps                  # lists missing build packages
+linux/build.sh --with-plugins deb    # the editor and plugins in one .deb
+linux/build.sh rpm                   # RPMs, built in Fedora/Rocky containers
+```
 
+See [linux/README.md](linux/README.md) for build options, the plugin system and the GitHub
+Actions workflows.
 
-Build Notepad++
----------------
+## Licence
 
-Please follow [build guide](BUILD.md) to build Notepad++ from source.
-
-
-Contribution
-------------
-
-Contributions are welcome. Be mindful of our [Contribution Rules](CONTRIBUTING.md) to increase the likelihood of your contribution getting accepted.
-
-[Notepad++ Contributors](https://github.com/notepad-plus-plus/notepad-plus-plus/graphs/contributors)
-
+GPL-3.0-or-later, like Notepad++. Notepad++ is © Don Ho and contributors; Scintilla and Lexilla
+are © Neil Hodgson. [linux/LICENCE.md](linux/LICENCE.md) credits the authors of every plugin.
