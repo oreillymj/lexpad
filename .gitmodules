@@ -1,0 +1,4 @@
+[submodule "linux/plugins"]
+	path = linux/plugins
+	url = ../notepad-plus-plus-linux-plugins.git
+	branch = main

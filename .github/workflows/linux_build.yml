@@ -1,0 +1,58 @@
+name: Linux_build
+
+# Notepad++ for Linux (linux/): the GTK 3 editor alone, without the plugins submodule.
+# The Windows build is CI_build.yml; nothing in linux/ is part of it.
+on:
+  push:
+    paths:
+      - 'linux/**'
+      - 'scintilla/**'
+      - 'lexilla/**'
+      - 'PowerEditor/src/langs.model.xml'
+      - 'PowerEditor/src/stylers.model.xml'
+      - 'PowerEditor/src/resource.h'
+      - 'PowerEditor/src/icons/**'
+      - 'PowerEditor/installer/themes/**'
+      - 'PowerEditor/installer/APIs/**'
+      - 'PowerEditor/installer/functionList/**'
+      - '.github/workflows/linux_build.yml'
+  pull_request:
+    paths:
+      - 'linux/**'
+      - 'scintilla/**'
+      - 'lexilla/**'
+      - 'PowerEditor/src/langs.model.xml'
+      - 'PowerEditor/src/stylers.model.xml'
+      - 'PowerEditor/src/resource.h'
+      - 'PowerEditor/src/icons/**'
+      - 'PowerEditor/installer/themes/**'
+      - 'PowerEditor/installer/APIs/**'
+      - 'PowerEditor/installer/functionList/**'
+      - '.github/workflows/linux_build.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Checkout repo
+      uses: actions/checkout@v7
+      # the plugins (linux/plugins submodule) are a separate build
+
+    - name: Install build dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends build-essential pkg-config libgtk-3-dev imagemagick
+
+    - name: Build Notepad++ for Linux and its .deb
+      run: linux/build.sh --no-plugins deb
+
+    - name: Check the binary runs
+      run: linux/build/notepad++ --version
+
+    - name: Archive the .deb
+      uses: actions/upload-artifact@v7
+      with:
+        name: notepadpp-linux-deb
+        path: linux/build/*.deb
