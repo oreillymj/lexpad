@@ -1,6 +1,6 @@
 # RPM spec for Fedora / Rocky Linux / RHEL. Built by tools/build-rpm.sh, which passes
-#   --define "pkgver 0.16.1" --define "upstreamver 8.9.9.1"
-%{!?pkgver: %global pkgver 0.16.1}
+#   --define "pkgver 0.16.2" --define "upstreamver 8.9.9.1"
+%{!?pkgver: %global pkgver 0.16.2}
 %{!?upstreamver: %global upstreamver 8.9.9.1}
 # --without plugins: Notepad++ alone, without the bundled plugins
 %bcond_without plugins
@@ -85,6 +85,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/org.notepadpp_linux.E
 %{_prefix}/lib/%{name}/
 
 %changelog
+* Wed Dec 02 2026 Notepad++ Linux port <noreply@localhost> - 0.16.2-1.npp8.9.9.1
+- Built by GitHub Actions: .deb and RPMs for Fedora, Rocky Linux 9 and 10
+- RPM builds fixed: XML Tools uses its bundled libxml2 headers, Rocky 9 builds with gcc-toolset-13, Scintilla/Lexilla built position-independent
+- Builds with GCC 16 (missing <algorithm> includes)
+
 * Thu Dec 17 2026 Notepad++ Linux port <noreply@localhost> - 0.16.1-1.npp8.9.9.1
 - MultiClipboard: reads the clipboard once after quick successive changes (no GTK "Operation was cancelled" warnings under Wayland)
 

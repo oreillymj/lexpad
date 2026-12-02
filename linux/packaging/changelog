@@ -1,3 +1,14 @@
+notepadpp-linux (0.16.2+npp8.9.9.1) noble; urgency=low
+
+  * First release built by GitHub Actions, with RPMs for Fedora and Rocky
+    Linux 9 and 10 alongside the .deb.
+  * RPM builds fixed: XML Tools compiles against its bundled libxml2 rather
+    than the system headers, Rocky 9 builds with gcc-toolset-13, and
+    Scintilla/Lexilla are built position-independent.
+  * Builds with GCC 16 (missing <algorithm> includes).
+
+ -- Notepad++ Linux port <noreply@localhost>  Wed, 02 Dec 2026 12:00:00 +0000
+
 notepadpp-linux (0.16.1+npp8.9.9.1) noble; urgency=low
 
   * MultiClipboard: the clipboard is read 150 ms after it changes, once
