@@ -10,6 +10,9 @@
 #define SCI_POSITION_H
 
 #include <stddef.h>
+#if !defined(_WIN32)
+#include <stdint.h>
+#endif
 
 // Basic signed type used throughout interface
 typedef ptrdiff_t Sci_Position;

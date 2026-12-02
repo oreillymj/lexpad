@@ -21,7 +21,19 @@ Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include <map>
 #include <vector>
 #include <assert.h>
+#if defined(_WIN32)
 #include <windows.h>
+#else
+// non-Windows builds (Notepad++ for Linux): <cstring> (strlen, strcmp...), which <windows.h>
+// brings in, and _itoa, the one Windows function used here
+#include <cstdio>
+#include <cstring>
+static inline char* _itoa(int value, char* buffer, int /*radix: always 10 here*/)
+{
+	std::sprintf(buffer, "%d", value);   // writes just the digits: the callers' buffers have room for two
+	return buffer;
+}
+#endif
 
 #include "ILexer.h"
 #include "LexAccessor.h"
