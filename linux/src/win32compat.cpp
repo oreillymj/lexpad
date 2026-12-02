@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <algorithm>
 #include <map>
 
 static_assert(sizeof(wchar_t) == 4, "wchar_t is assumed to be UCS-4");

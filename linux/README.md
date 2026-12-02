@@ -111,6 +111,15 @@ inside).
 The package version is the port's version plus the Notepad++ version it is built from, read from
 `PowerEditor/src/resource.h`: e.g. `0.16.1+npp8.9.9.1`. `linux/build.sh version` prints it.
 
+### GitHub Actions
+
+- `Linux_build` (`.github/workflows/linux_build.yml`): the editor alone, as a CI check.
+- `Linux_packages` (`.github/workflows/linux_packages.yml`): on the `linux-port` branch, the
+  all-in-one `.deb` (built on Ubuntu 24.04) and RPMs for Fedora, Rocky Linux 9 and 10, kept as
+  the run's artifacts. It installs the `.deb` and checks every plugin loads. Pushing a tag
+  `linux-v<version>` (e.g. `linux-v0.16.1`) also publishes them as a GitHub release.
+- The plugins repository builds its commits into the editor from this branch the same way.
+
 Everything the editor keeps is in one folder, `~/.notepadpp-linux/` (the `NPP_HOME` environment
 variable points it elsewhere): `config.ini`, `session.ini`, `docking.ini` and user themes, with
 `tempfiles/` (unsaved tabs), `plugins/config/` (plugin settings), `userDefineLangs/` (User Defined

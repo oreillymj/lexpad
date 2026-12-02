@@ -48,10 +48,13 @@ for img in $IMAGES; do
 	echo "=== building in $img"
 	"$ENGINE" run --rm -v "$OUT:/out:z" -e PKGVER="$PKGVER" -e NPPVER="$NPPVER" -e PLUGINS="$PLUGINS" -e HOSTUID="$(id -u)" -e HOSTGID="$(id -g)" \
 		"$img" sh -ec '
-		dnf -y -q install rpm-build gcc-c++ make "pkgconfig(gtk+-3.0)" desktop-file-utils >/dev/null
+		with=$([ "$PLUGINS" = 1 ] && echo with || echo without)
+		# the spec'"'"'s BuildRequires, for this distro and with/without the plugins
+		dnf -y -q install rpm-build "dnf-command(builddep)" >/dev/null
+		dnf -y -q builddep -D "_${with}_plugins 1" -D "pkgver $PKGVER" -D "upstreamver $NPPVER" /out/notepadpp-linux.spec >/dev/null
 		mkdir -p ~/rpmbuild/SOURCES
 		cp /out/notepadpp-linux-$PKGVER.tar.gz ~/rpmbuild/SOURCES/
-		with=$([ "$PLUGINS" = 1 ] && echo --with || echo --without)
+		with=--$with
 		rpmbuild -bb --quiet $with plugins --define "pkgver $PKGVER" --define "upstreamver $NPPVER" /out/notepadpp-linux.spec
 		for f in ~/rpmbuild/RPMS/*/*.rpm; do cp "$f" /out/; chown "$HOSTUID:$HOSTGID" "/out/$(basename "$f")"; echo "built build/rpm/$(basename "$f")"; done
 	'

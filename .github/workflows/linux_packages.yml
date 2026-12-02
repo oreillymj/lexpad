@@ -1,0 +1,135 @@
+name: Linux_packages
+
+# Notepad++ for Linux with all its plugins (the linux/plugins submodule): one .deb and RPMs for
+# Fedora and Rocky Linux. Linux_build (linux_build.yml) is the editor-only build; this one is the
+# all-in-one package. Pushing a tag named linux-v<version> publishes the packages as a release.
+on:
+  push:
+    branches:
+      - linux-port
+    tags:
+      - 'linux-v*'
+    paths:
+      - 'linux/**'
+      - 'scintilla/**'
+      - 'lexilla/**'
+      - 'PowerEditor/src/langs.model.xml'
+      - 'PowerEditor/src/stylers.model.xml'
+      - 'PowerEditor/src/resource.h'
+      - 'PowerEditor/src/icons/**'
+      - 'PowerEditor/installer/themes/**'
+      - 'PowerEditor/installer/APIs/**'
+      - 'PowerEditor/installer/functionList/**'
+      - '.gitmodules'
+      - '.github/workflows/linux_packages.yml'
+  workflow_dispatch:
+
+env:
+  # the editor, ImageMagick for its icons, and what the plugin builds use
+  BUILD_DEPS: build-essential pkg-config libgtk-3-dev imagemagick git cmake libpcre2-dev patch
+
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Checkout repo and the plugins submodule
+      uses: actions/checkout@v7
+      with:
+        submodules: recursive
+
+    - name: Install build dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends $BUILD_DEPS
+
+    - name: Build Notepad++ for Linux with its plugins, and the .deb
+      run: JOBS=$(nproc) linux/build.sh --with-plugins deb
+
+    - name: Install the .deb and check every plugin loads
+      run: |
+        dpkg-deb --info linux/build/*.deb
+        sudo apt-get install -y --no-install-recommends xvfb ./linux/build/*.deb
+        notepad++ --version
+        packaged=$(dpkg-deb --contents linux/build/*.deb | grep -c '\.so$')
+        xvfb-run -a sh -c 'NPP_DEBUG=1 timeout 10 notepad++' > run.log 2>&1 || true
+        grep '^plugin:' run.log || true
+        loaded=$(grep -c '^plugin:' run.log || true)
+        echo "plugins packaged: $packaged, loaded: $loaded"
+        [ "$loaded" -eq "$packaged" ] && [ "$packaged" -gt 0 ] || { cat run.log; exit 1; }
+
+    - name: Archive the .deb
+      uses: actions/upload-artifact@v7
+      with:
+        name: notepadpp-linux-deb
+        path: linux/build/*.deb
+
+  rpm:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: fedora:latest
+            name: fedora
+          - image: rockylinux/rockylinux:9
+            name: rocky9
+          - image: rockylinux/rockylinux:10
+            name: rocky10
+
+    steps:
+    - name: Checkout repo and the plugins submodule
+      uses: actions/checkout@v7
+      with:
+        submodules: recursive
+
+    - name: Install build dependencies
+      # the RPM itself is compiled in a ${{ matrix.image }} container; the host prepares the
+      # data and fetches the plugin sources that go into the source tarball (rpm: to check it)
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends $BUILD_DEPS rpm
+
+    - name: Build the RPM in ${{ matrix.image }}
+      run: JOBS=$(nproc) linux/build.sh --with-plugins rpm "${{ matrix.image }}"
+
+    - name: Check the package
+      run: |
+        for f in linux/build/rpm/*.rpm; do
+          rpm -qip "$f"
+          echo "plugins: $(rpm -qlp "$f" | grep -c '\.so$')"
+        done
+
+    - name: Archive the RPM
+      uses: actions/upload-artifact@v7
+      with:
+        name: notepadpp-linux-rpm-${{ matrix.name }}
+        path: linux/build/rpm/*.rpm
+
+  release:
+    # a linux-v* tag: a release with the .deb and the RPMs
+    if: startsWith(github.ref, 'refs/tags/linux-v')
+    needs: [deb, rpm]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+    - name: Download the packages
+      uses: actions/download-artifact@v7
+      with:
+        path: packages
+        pattern: notepadpp-linux-*
+        merge-multiple: true
+
+    - name: Publish the release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        ls -l packages
+        gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" \
+          --title "Notepad++ for Linux ${GITHUB_REF_NAME#linux-v}" --notes "Notepad++ for Linux (GTK 3) with its plugins.
+
+        - \`.deb\`: Ubuntu 24.04 and later, Debian 13
+        - \`.fc*.rpm\`: Fedora
+        - \`.el9.rpm\` / \`.el10.rpm\`: Rocky Linux, RHEL, AlmaLinux 9 / 10"

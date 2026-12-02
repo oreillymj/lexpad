@@ -36,13 +36,14 @@ SRCS := src/main.cpp src/editor.cpp src/find.cpp src/langdata.cpp src/plugins.cp
 OBJS := $(SRCS:src/%.cpp=build/obj/%.o)
 
 # Scintilla (GTK backend) and Lexilla, compiled here from the repository's sources with the flags
-# of their own makefiles, so that building leaves scintilla/ and lexilla/ untouched
+# of their own makefiles (-fPIC as for their shared libraries: they link into a PIE when the
+# distro builds one), so that building leaves scintilla/ and lexilla/ untouched
 SCI_LIB  := build/scintilla/scintilla.a
 SCI_OBJS := $(patsubst %.cxx,build/scintilla/%.o,$(notdir $(wildcard $(SCI)/src/*.cxx $(SCI)/gtk/*.cxx))) build/scintilla/scintilla-marshal.o
-SCI_FLAGS = -DGTK -DNDEBUG -I$(SCI)/include -I$(SCI)/src $(GTK_CFLAGS) -O3 -Wpedantic -Wall
+SCI_FLAGS = -fPIC -DGTK -DNDEBUG -I$(SCI)/include -I$(SCI)/src $(GTK_CFLAGS) -O3 -Wpedantic -Wall
 LEX_LIB  := build/lexilla/liblexilla.a
 LEX_OBJS := $(patsubst %.cxx,build/lexilla/%.o,$(notdir $(wildcard $(LEX)/src/*.cxx $(LEX)/lexlib/*.cxx $(LEX)/lexers/*.cxx)))
-LEX_FLAGS = -DNDEBUG -I$(LEX)/include -I$(SCI)/include -I$(LEX)/lexlib -std=c++17 -O3 -Wall
+LEX_FLAGS = -fPIC -DNDEBUG -I$(LEX)/include -I$(SCI)/include -I$(LEX)/lexlib -std=c++17 -O3 -Wall
 
 .PHONY: all editor data deb rpm install clean run plugins version
 

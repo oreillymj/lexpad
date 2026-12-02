@@ -17,6 +17,12 @@ Source0:        %{name}-%{version}.tar.gz
 
 BuildRequires:  gcc-c++
 BuildRequires:  make
+%if 0%{?rhel} && 0%{?rhel} < 10
+# GCC 11 lacks C++23 <expected> (JSON Viewer); gcc-toolset's binaries need only the system libstdc++
+BuildRequires:  gcc-toolset-13-gcc-c++
+# the hardening flags load the annobin plugin; the toolset compiler needs its own build of it
+BuildRequires:  gcc-toolset-13-annobin-plugin-gcc
+%endif
 BuildRequires:  pkgconfig(gtk+-3.0)
 BuildRequires:  desktop-file-utils
 %if %{with plugins}
@@ -49,6 +55,9 @@ session restore.
 %autosetup -n %{name}-%{version}
 
 %build
+%if 0%{?rhel} && 0%{?rhel} < 10
+. /opt/rh/gcc-toolset-13/enable
+%endif
 cd linux
 # build/data (themes, languages, icons) is prepared before packaging, so ImageMagick isn't needed here
 %make_build build/notepad++ VERSION=%{version}+npp%{upstreamver} CXXFLAGS="%{optflags}" LDFLAGS="%{build_ldflags}"
