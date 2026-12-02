@@ -1,0 +1,43 @@
+/* Symbols the editor exports to plugins (the Win32 stand-ins declared in sdk/include).
+   Everything else in the executable stays private, so plugin symbols never clash with it. */
+{
+	SendMessageW;
+	PostMessageW;
+	MessageBoxW;
+	MessageBoxA;
+	MultiByteToWideChar;
+	WideCharToMultiByte;
+	LoadCursorW;
+	SetCursor;
+	GetModuleFileNameW;
+	ShellExecuteW;
+	GetPrivateProfileStringW;
+	GetPrivateProfileIntW;
+	WritePrivateProfileStringW;
+	GetFileAttributesW;
+	GetTempPathW;
+	CreateFileW;
+	ReadFile;
+	WriteFile;
+	CloseHandle;
+	GetFileSizeEx;
+	DeleteFileW;
+	CopyFileW;
+	CreateDirectoryW;
+	SetFileAttributesW;
+	_wfopen_s;
+	PathFileExistsW;
+	PathIsDirectoryW;
+	SetTimer;
+	KillTimer;
+	PeekMessageW;
+	EnableMenuItem;
+	CheckMenuItem;
+	GetMenuState;
+	GetMenuItemInfoW;
+	SetMenuItemInfoW;
+	IsWindowVisible;
+	SetFocus;
+	GetWindowRect;
+	GetClientRect;
+};

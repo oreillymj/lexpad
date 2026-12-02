@@ -1,0 +1,4 @@
+# everything the build produces: the editor, Scintilla/Lexilla objects, plugins, packages
+/build/
+*~
+*.swp

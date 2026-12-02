@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Notepad++
+GenericName=Text Editor
+Comment=Source code editor (native GTK port of Notepad++)
+Exec=notepad++ %F
+Icon=notepadpp-linux
+Terminal=false
+StartupNotify=true
+StartupWMClass=notepad++
+Categories=Utility;TextEditor;
+Keywords=text;editor;code;notepad;programming;
+MimeType=text/plain;text/x-c;text/x-csrc;text/x-chdr;text/x-c++;text/x-c++src;text/x-c++hdr;text/x-java;text/x-python;text/x-python3;text/x-perl;text/x-php;application/x-php;text/x-ruby;text/x-lua;text/x-go;text/rust;text/x-csharp;text/x-sql;text/x-makefile;text/x-cmake;text/x-tex;text/x-log;text/markdown;text/x-markdown;text/x-sh;application/x-shellscript;text/html;text/xml;application/xml;text/css;text/javascript;application/javascript;application/json;application/x-yaml;text/x-yaml;application/toml;text/x-diff;text/x-patch;text/x-ini;text/csv;
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=notepad++ -multiInst

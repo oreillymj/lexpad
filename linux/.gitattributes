@@ -1,0 +1,4 @@
+# LF line endings, also in a checkout on Windows (git detects binaries)
+*        text=auto eol=lf
+# patches are applied byte for byte
+*.patch  -text

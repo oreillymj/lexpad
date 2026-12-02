@@ -1,0 +1,360 @@
+notepadpp-linux (0.16.1+npp8.9.9.1) noble; urgency=low
+
+  * MultiClipboard: the clipboard is read 150 ms after it changes, once
+    for changes in quick succession (two copies, or GNOME offering the
+    clipboard again each time the window is focused). Under Wayland a newer
+    clipboard cancelled the read still under way and GTK printed "error
+    reading selection buffer: Operation was cancelled".
+
+ -- Notepad++ Linux port <noreply@localhost>  Thu, 17 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.16.0+npp8.9.9.1) noble; urgency=low
+
+  * Settings > Preferences gains Notepad++'s Margins/Border/Edge,
+    Highlighting, Searching, Multi-Instance & Date and Performance pages:
+    - fold margin style (simple, arrow, circle tree, box tree, none), border
+      width and edge, several vertical edge columns or a background edge,
+      change history in the margin and/or the text, line numbers (dynamic
+      or constant width), bookmark margin, left/right padding;
+    - matching HTML/XML tags highlighted (with attributes, optionally the
+      comment/PHP/ASP zone), smart highlighting with match case / whole
+      word / the Find dialog's settings and in the other view, clickable
+      URLs (double-click opens them);
+    - the Find dialog's "In selection" ticked for long selections, Find
+      field filled from the selection or the word at the caret, monospaced
+      Find field, Find in Files directory from the active document, one
+      result per line or per match, open documents searched as edited;
+    - mono or multi-instance, custom Insert Date Time format with preview,
+      panels kept with -nosession;
+    - large file restriction (no syntax highlighting, word wrap off, no
+      auto-completion, smart highlighting, brace match or links unless
+      allowed) and the warning for files of 2 GB or more.
+  * New commands: View > Distraction Free Mode (Esc leaves it), Search >
+    Style All Occurrences of Token / Clear Style, Edit > Insert > Date Time
+    (short, long, customized), File > Load Session / Save Session
+    (Notepad++'s session files); -nosession and -openSession options.
+  * XML Tools: "Tag auto-close" is greyed out, and not used, while
+    Preferences > Auto-Completion > "html/xml close tag" is on, so tags are
+    not closed twice. Plugins can read that setting with
+    NPPM_LINUX_GETOPTION and grey out menu items with
+    NPPM_LINUX_ENABLEMENUITEM.
+
+ -- Notepad++ Linux port <noreply@localhost>  Wed, 16 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.15.0+npp8.9.9.1) noble; urgency=low
+
+  * Settings > Preferences > Auto-Completion, as in Notepad++: function, word
+    or function-and-word completion from the Nth character, a brief list,
+    function parameter hints, TAB and/or ENTER to insert the selection,
+    ignore numbers; and Auto-Insert of matching ( [ { " ' (typing the
+    closing character steps over the inserted one), three matched pairs of
+    your own, and HTML/XML closing tags (typing <div> adds </div>; not for
+    void elements such as <br>, self-closing tags, comments or inside
+    scripts). All off by default, as in Notepad++.
+
+ -- Notepad++ Linux port <noreply@localhost>  Tue, 15 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.14.1+npp8.9.9.1) noble; urgency=low
+
+  * MultiClipboard: text copied or cut in Notepad++ is added to the list
+    under Wayland too. Wayland's clipboard events don't say which program
+    copied, so every copy was taken for another program's and only listed
+    with "Copy text from other programs" on.
+
+ -- Notepad++ Linux port <noreply@localhost>  Mon, 14 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.14.0+npp8.9.9.1) noble; urgency=low
+
+  * New plugin FingerText 0.5.60: tab-triggered snippets with hotspots
+    (fields you fill in and move between with Tab, date/time keywords,
+    commands, options, chained snippets), the SnippetDock (list, preview,
+    snippet editor, import/export of .ftd files) and the snippet insertion
+    dialog (Alt+/). Plugins > FingerText > Install Default Snippet Package
+    adds upstream's 266 sample snippets. Command hotspots run through
+    /bin/sh; key-press hotspots are not supported (Wayland does not allow
+    programs to send keystrokes).
+  * Plugin shortcuts without Ctrl or Alt (such as FingerText's Tab) act only
+    while a document has the focus, as on Windows, so text boxes in panels
+    and dialogs keep their keys.
+  * Plugins can create hidden editors (NPPM_CREATESCINTILLAHANDLE).
+
+ -- Notepad++ Linux port <noreply@localhost>  Sun, 13 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.13.0+npp8.9.9.1) noble; urgency=low
+
+  * View > Function List, as in Notepad++: the functions and classes of the
+    document, from Notepad++'s own functionList parsers (48 languages, and
+    your own in ~/.notepadpp-linux/functionList), with search, A-Z sorting
+    and reload; it follows the caret and jumps to a function on double-click
+    or Enter. Checked against Notepad++'s Function List unit tests (40 of
+    41 pass; the bash case Notepad++ itself marks as a known parser bug).
+  * New plugin NppExport: export the document or selection, with its syntax
+    colours, to an HTML or RTF file, or copy HTML, RTF or all formats (with
+    plain text) to the clipboard.
+  * New plugin HTML Tag: find matching tag, select tags or contents, encode
+    and decode HTML entities and Unicode escapes, entity and emoji
+    auto-completion.
+  * New plugin MultiClipboard: a list of recent copies (also from other
+    programs, optionally), a paste menu or cyclic paste (Ctrl+Shift+V), the
+    MultiClip Viewer panel, auto-copy of the selection, middle-click paste,
+    and keeping the list between sessions.
+  * Shortcuts with Alt now take priority over the menu bar's Alt+letter keys
+    when a command uses them (as on Windows).
+
+ -- Notepad++ Linux port <noreply@localhost>  Sat, 12 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.12.0+npp8.9.9.1) noble; urgency=low
+
+  * All settings in one folder, ~/.notepadpp-linux: config.ini,
+    session.ini and themes, with tempfiles/, plugins/config/,
+    userDefineLangs/ and cache/ (YAML Tools' schemas). A previous
+    version's ~/.config/notepadpp-linux, ~/.notepad++/tempfiles and
+    ~/.cache/notepad++/yaml-tools are moved there on the first start.
+    NPP_HOME points it elsewhere. Plugins in ~/.notepadpp-linux/plugins
+    are loaded too.
+  * Preferences > Font: the check box and the font button no longer draw
+    over each other; a sample shows the font, and the font chooser opens
+    large enough to show its list.
+  * Saving a new document starts in the Documents folder (the home folder
+    if there is none).
+
+ -- Notepad++ Linux port <noreply@localhost>  Fri, 11 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.11.0+npp8.9.9.1) noble; urgency=low
+
+  * Session snapshot (Settings > Preferences > Backup, on by default): the
+    unsaved text of new documents and modified files is kept in
+    ~/.notepadpp-linux/tempfiles and restored, with the tab order and the active
+    tab, the next time Notepad++ starts. Quitting no longer asks to save.
+  * User Defined Languages: Notepad++ UDL files in
+    ~/.notepadpp-linux/userDefineLangs (or userDefineLang.xml) are
+    listed at the end of the Language menu and picked by file extension,
+    preferring the dark variant with a dark theme. Language > User Defined
+    Language has Import..., Open User Defined Language Folder..., Reload
+    and a link to the Notepad++ UDL collection. Comment toggling uses the
+    UDL's comment markers.
+
+ -- Notepad++ Linux port <noreply@localhost>  Thu, 10 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.10.0+npp8.9.9.1) noble; urgency=low
+
+  * Bookmark margin: right-click for the bookmark menu (Toggle, Next,
+    Previous, Clear All, Cut/Copy/Paste to (Replace)/Remove Bookmarked
+    Lines, Remove Unmarked Lines, Inverse Bookmark). The three new commands
+    are in Search > Bookmark too. Right-clicking a margin no longer opens
+    the tab bar's page list.
+  * Status bar, as in Notepad++: double-click the document type for the
+    Language menu, length/lines for Summary, Ln/Col/Pos for Go To and INS
+    to switch to overwrite mode; double-click or right-click the line
+    ending or the encoding to change them.
+  * Preferences has pages: General, Editing, Indentation, New Document and
+    Font. Indentation sets the tab size and tabs/spaces for each language
+    (an .editorconfig still overrides it); New Document sets the line
+    ending and encoding of new documents.
+  * Tab right-click menu like Notepad++'s: Close All to the Left / to the
+    Right / Unchanged, Read-Only, and the submenus Copy to Clipboard, Move
+    Document (Move to Start/End, Move Tab Forward/Backward, Move/Clone to
+    Other View) and Apply Colour to Tab (five colours and Remove Colour,
+    remembered in the session).
+  * A clone now keeps the line ending of its document.
+
+ -- Notepad++ Linux port <noreply@localhost>  Wed, 09 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.9.0+npp8.9.9.1) noble; urgency=low
+
+  * New bundled plugin: YAML Tools (Plugins > YAML Tools)
+    - Validate Kubernetes YAML (Ctrl+Alt+Shift+K): every "---" document is
+      checked as a separate resource, as kubectl apply takes them:
+      apiVersion/kind/metadata.name, RFC 1123 names, label and annotation
+      keys and values, duplicate resources across documents, and JSON Schema
+      validation against the Kubernetes schemas (strict: unknown fields are
+      errors) and the CRDs catalog for custom resources. Schemas are
+      downloaded with curl on first use and cached in ~/.cache.
+    - base64 fields (Secret data, ConfigMap binaryData, caBundle, kubeconfig
+      *-data) must be valid base64 on one line; values wrapped across lines
+      are reported and joined by "Fix wrapped base64 values" (or on request
+      after validating).
+    - Lint YAML with yamllint's default rules and messages (same output as
+      yamllint on 1499 of 1500 test files); each rule can be switched off.
+    - Results in a docked panel (document, line, column, rule); double-click
+      to jump. Re-indent YAML.
+  * File Tools: YAML > Re-indent and JSON > Re-indent. A new YAML
+    re-indenter: indentation tabs become spaces, every level uses the
+    configured step (4 spaces no longer breaks "- name:" items), sequences
+    are indented under their key, block and multi-line scalars move intact
+    (checked to keep the data identical on 2000 YAML files). The JSON
+    re-indent keeps every token and comment. "Reindent / tidy" re-indents
+    JSON files as JSON and everything else as YAML.
+
+ -- Notepad++ Linux port <noreply@localhost>  Tue, 08 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.8.1+npp8.9.9.1) noble; urgency=low
+
+  * JsonTools: "Check JSON syntax now" says in words which problems are not
+    reported (instead of naming the setting's internal value, e.g. NAN_INF),
+    and the setting ("Syntax problems to report") lists its choices in words.
+  * JsonTools: "Parse JSON Lines document" is now "JSON Lines to array": it
+    opens the lines as a pretty-printed JSON array in a new document, the
+    reverse of "Array to JSON Lines".
+
+ -- Notepad++ Linux port <noreply@localhost>  Mon, 07 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.8.0+npp8.9.9.1) noble; urgency=low
+
+  * Bundled plugin: JsonTools - a C++/GTK reimplementation of the JsonTools
+    plugin (upstream is C#), under Plugins > JsonTools:
+    - lenient JSON, JSON5 (comments, unquoted keys, NaN...) and JSON Lines
+      parsing with upstream's error recovery; syntax problems in a docked
+      error list (double-click to jump), severity threshold in the settings
+    - pretty-print (Google, Whitesmith, PPrint styles) and compress, sorting
+      keys and optionally keeping comments; works on the selection or the
+      whole document
+    - docked tree viewer with RemesPath queries (Ctrl+Enter), queries that
+      edit the document, copy value/key/path, save the result
+    - path to current position (RemesPath, Python or JavaScript style)
+    - JSON Schema validation (draft 4 to 2020-12 keywords, $ref into other
+      schema files) with the path of each problem
+    - JSON to CSV (four strategies), JSON to YAML (quoted so it reads back
+      as the same data), JSON Lines to array and back, dump text as JSON
+      strings
+    The engine passes upstream's RemesPath, parser, schema, JSON to CSV and
+    JSON Lines unit tests.
+
+ -- Notepad++ Linux port <noreply@localhost>  Sun, 06 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.7.1+npp8.9.9.1) noble; urgency=low
+
+  * TextFX Tools: new UUencode (output as `uuencode FILE NAME`) and
+    Base64 Encode... commands. Base64 Encode has the base64encode.org options
+    (destination character set, LF/CRLF, encode each line separately, split
+    into 76-character lines, URL-safe) and shows the equivalent command; with
+    the defaults the output is exactly that of the `base64` command. Both
+    work on the selection, or the whole document when nothing is selected.
+
+ -- Notepad++ Linux port <noreply@localhost>  Sat, 05 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.7.0+npp8.9.9.1) noble; urgency=low
+
+  * Bundled plugin: TextFX2 - the TextFX text tools under Plugins > TextFX:
+    Characters (quotes, escapes, case conversion), Quick (mark word, braces,
+    duplicate line), Viz (show/hide lines, copy/cut/paste visible or hidden
+    text), Edit (fill down, re-indent, line up, wrap, trim, blank lines),
+    Convert (number bases, hex, URI/HTML encoding, ROT13, EBCDIC, KOI8-R),
+    Tools (sort, ASCII chart, ruler, line numbers, base64/UU decode, word
+    count, add up numbers), Insert (date and time) and Settings. Case
+    conversion is Unicode-aware; the clipboard holds UTF-8 text. Not on
+    Linux: TextFX's own Find/Replace dialog and the options that need Windows
+    window subclassing.
+  * Plugin menus: an item moved into a submenu keeps its check mark, and a
+    check mark set later keeps the submenu label.
+
+ -- Notepad++ Linux port <noreply@localhost>  Fri, 04 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.6.0+npp8.9.9.1) noble; urgency=low
+
+  * Bundled plugin: XML Tools 3.1.1.14 - syntax check (also on save), DTD and
+    XSD validation (xsi:schemaLocation / noNamespaceSchemaLocation or a chosen
+    schema), errors as annotations with first/previous/next/last navigation,
+    pretty print (three engines) and linearize, current XPath in the status bar
+    and on demand, XPath expression evaluation, XSL transformation with
+    parameters, escape/unescape, comment/uncomment, tag auto-close, options.
+    The MSXML engine is replaced by libxml2 2.14.6 and libxslt 1.1.45 (linked
+    statically, symbols kept private); the MFC dialogs are GTK dialogs.
+  * XML Tools fix: an error annotation no longer scrolls the view to the far
+    right; it only scrolls when the message does not fit.
+
+ -- Notepad++ Linux port <noreply@localhost>  Thu, 03 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.5.0+npp8.9.9.1) noble; urgency=low
+
+  * Bundled plugin: ComparePlus 3.0.0 - compare two files or selections
+    side by side (moves, sub-line and character diffs, ignore options and
+    regex, visual filters), diff navigation, the docked navigation bar,
+    compare to clipboard / last save, patch generate/apply. GTK dialogs.
+    Git diff uses the system libgit2 and SVN diff the system libsqlite3
+    (both recommended by the package).
+  * Plugin SDK: Scintilla's direct-call interface (SCI_GETDIRECTFUNCTION/
+    POINTER) follows each view's current tab and works with an empty view;
+    LoadLibrary/GetProcAddress/FreeLibrary (dlopen); Move tab forward/
+    backward menu commands; plugin status-bar text has a tooltip.
+
+ -- Notepad++ Linux port <noreply@localhost>  Wed, 02 Dec 2026 01:00:00 +0000
+
+notepadpp-linux (0.4.1+npp8.9.9.1) noble; urgency=low
+
+  * FileTools: all of upstream's Dutch messages translated to English; the
+    "This works on a ... document" messages say a saved file with that
+    extension is needed; the duckdb-not-found message gives Linux advice.
+
+ -- Notepad++ Linux port <noreply@localhost>  Tue, 01 Dec 2026 03:00:00 +0000
+
+notepadpp-linux (0.4.0+npp8.9.9.1) noble; urgency=low
+
+  * Bundled plugin: Datamodder File Tools 1.3.1.8 (YAML tidy/validate,
+    JSON pretty-print/minify/sort/escape, CSV align/compact/delimiters/
+    sort/transpose/quotes, YAML/JSON/CSV conversions, Parquet via duckdb,
+    Format on Save, settings with profiles), with libyaml 0.2.5.
+  * Plugin SDK: NPPM_LINUX_MENUITEM to arrange a plugin's menu in
+    submenus; GetFileAttributes, GetTempPath; "\tShortcut" text in plugin
+    menu item names is no longer shown literally.
+  * Packages ship every file in a plugin's folder (e.g. help files).
+
+ -- Notepad++ Linux port <noreply@localhost>  Tue, 01 Dec 2026 02:00:00 +0000
+
+notepadpp-linux (0.3.1+npp8.9.9.1) noble; urgency=low
+
+  * Drop gail and atk-bridge from GTK_MODULES on every desktop (X11 and
+    Wayland): GTK 3 provides them natively, and GTK printed "Not loading
+    module atk-bridge" where the module file exists.
+
+ -- Notepad++ Linux port <noreply@localhost>  Tue, 01 Dec 2026 00:00:00 +0000
+
+notepadpp-linux (0.3.0+npp8.9.9.1) noble; urgency=low
+
+  * Docked plugin panels: left, right and bottom dock areas
+    (NPPM_DMMREGASDCKDLG/DMMSHOW/DMMHIDE/DMMUPDATEDISPINFO); open panels
+    and their sizes are restored at start-up.
+  * Plugin SDK: GetPrivateProfileString/WritePrivateProfileString (.ini
+    settings), MSVC-style wcscpy_s/strcpy_s, Docking.h.
+  * Bundled plugin: JSON Viewer 2.2.1 (tree panel, format, format JSON
+    lines, compress, sort by key, validate, search, settings).
+
+ -- Notepad++ Linux port <noreply@localhost>  Mon, 30 Nov 2026 23:30:00 +0000
+
+notepadpp-linux (0.2.0+npp8.9.9.1) noble; urgency=low
+
+  * Notepad++ plugin support: plugins built from their Notepad++ sources as
+    .so files (plugins/sdk), loaded from /usr/lib/notepadpp-linux/plugins and
+    ~/.local/share/notepadpp-linux/plugins, with a Plugins menu.
+  * Bundled plugins: EditorConfig 0.4.0 (with EditorConfig C Core 0.12.9) and
+    IndentByFold 0.7.3.
+
+ -- Notepad++ Linux port <noreply@localhost>  Mon, 30 Nov 2026 22:00:00 +0000
+
+notepadpp-linux (0.1.3+npp8.9.9.1) noble; urgency=low
+
+  * Don't load appmenu-gtk-module on GNOME (Gdk-CRITICAL on Wayland).
+  * Use the normal arrow cursor over margins on Wayland
+    (no "Unable to load right_ptr from the cursor theme").
+
+ -- Notepad++ Linux port <noreply@localhost>  Mon, 30 Nov 2026 21:00:00 +0000
+
+notepadpp-linux (0.1.2+npp8.9.9.1) noble; urgency=medium
+
+  * Fix 100% CPU use with plain-text documents (no lexer left Scintilla's
+    idle styling running forever).
+
+ -- Notepad++ Linux port <noreply@localhost>  Mon, 30 Nov 2026 20:00:00 +0000
+
+notepadpp-linux (0.1.1+npp8.9.9.1) noble; urgency=medium
+
+  * Fix startup segfault on Ubuntu desktops that load appmenu-gtk-module
+    (use a plain GtkWindow instead of GtkApplicationWindow).
+
+ -- Notepad++ Linux port <noreply@localhost>  Mon, 30 Nov 2026 18:00:00 +0000
+
+notepadpp-linux (0.1.0+npp8.9.9.1) noble; urgency=low
+
+  * First native GTK 3 build of the Notepad++ editing core.
+
+ -- Notepad++ Linux port <noreply@localhost>  Mon, 30 Nov 2026 12:00:00 +0000
