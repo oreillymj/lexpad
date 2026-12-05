@@ -1,5 +1,9 @@
 # NotepadPP_Linux
 
+> **Disclaimer: this project is not endorsed, supported or maintained in any way by the original
+> developers of the [upstream editor](https://github.com/notepad-plus-plus/notepad-plus-plus).
+> Please don't report problems with it to them.**
+
 A native Linux source code editor derived from the source code of the
 [upstream editor](https://github.com/notepad-plus-plus/notepad-plus-plus), with a GTK 3 front end. It is not Wine: Scintilla runs on its GTK backend, and the
 editor reads the upstream editor's language definitions, themes and auto-completion files directly from
