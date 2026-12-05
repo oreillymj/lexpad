@@ -1,17 +1,17 @@
 # NotepadPP_Linux
 
-A native Linux editor derived from this repository's Notepad++ source code (Notepad++ is a
-trademark of Don Ho; this project is not affiliated with or endorsed by it). Notepad++'s
-Win32 UI (`PowerEditor`) can't run on Linux, so this folder keeps the parts that are
+A native Linux editor derived from this repository's source code, that of the
+[upstream editor](https://github.com/notepad-plus-plus/notepad-plus-plus) (this project is not affiliated with or endorsed by its authors).
+The upstream Win32 UI (`PowerEditor`) can't run on Linux, so this folder keeps the parts that are
 portable and adds a GTK 3 front end around them (`src/`). Nothing outside `linux/` is
 needed to build for Windows, and the Windows build is unaffected: the only changes to
 shared code are two `#if !defined(_WIN32)` portability fixes in `scintilla/include/Sci_Position.h`
 and `lexilla/lexers/LexUser.cxx`.
 
-| From this repository | Used for |
+| From [upstream](https://github.com/notepad-plus-plus/notepad-plus-plus) | Used for |
 |---|---|
-| `scintilla/` (GTK backend) | the editing component |
-| `lexilla/` incl. Notepad++'s own `LexUser.cxx` / `LexSearchResult.cxx` | syntax highlighting & folding |
+| `scintilla/` (upstream editor's patched copy, GTK backend) | the editing component |
+| `lexilla/` incl. the upstream editor's own `LexUser.cxx` / `LexSearchResult.cxx` | syntax highlighting & folding |
 | `PowerEditor/src/langs.model.xml` | languages, file extensions, keywords, comment syntax |
 | `PowerEditor/src/stylers.model.xml`, `installer/themes/*.xml` | default style + all 22 themes |
 | `PowerEditor/installer/APIs/*.xml` | auto-completion and call tips |
@@ -22,9 +22,9 @@ and `lexilla/lexers/LexUser.cxx`.
 - Tabs (reorderable, middle-click close, context menu), session restore, recent files,
   restore closed file (Ctrl+Shift+T), single instance (`notepadpp-linux file` opens a tab in the
   running window; `-multiInst` for a separate one; `-nosession`; `-openSession FILE`),
-  File › Load/Save Session (Notepad++ session files)
+  File › Load/Save Session (the upstream editor's session files)
 - Syntax highlighting for ~90 languages, auto-detection by extension / shebang, Language menu
-- All Notepad++ themes (Settings › Themes); dark themes switch menus/dialogs/icons to dark;
+- All of the upstream editor's themes (Settings › Themes); dark themes switch menus/dialogs/icons to dark;
   "Edit Current Theme File" opens a user copy that re-applies on save
 - Folding (simple, arrow, circle or box markers), bookmarks (Ctrl+F2 / F2), change history
   (margin and/or text), smart highlighting, matching HTML/XML tag highlighting, clickable URLs,
@@ -52,13 +52,13 @@ edited as XML), Shortcut Mapper and spell-check.
 
 ## Plugins
 
-Notepad++ plugins are rebuilt from their own sources as Linux shared objects, in a separate
+Upstream editor's ([GitHub](https://github.com/notepad-plus-plus/notepad-plus-plus)) plugins are rebuilt from their own sources as Linux shared objects, in a separate
 repository: [notepad-plus-plus-linux-plugins](plugins), the `linux/plugins` submodule
 (ComparePlus, EditorConfig, FileTools, FingerText, HTML Tag, IndentByFold, JsonTools,
 JSON Viewer, MultiClipboard, NppExport, TextFX2, XML Tools, YAML Tools). Its README explains
 how the ports work.
 
-The editor hosts them through the plugin SDK in `sdk/`: Notepad++'s own `PluginInterface.h`,
+The editor hosts them through the plugin SDK in `sdk/`: the upstream editor's own `PluginInterface.h`,
 `Notepad_plus_msgs.h` and `menuCmdID.h`, a small `windows.h` stand-in, and `npp_linux.h` with
 the messages a Linux plugin uses instead of the Win32 menu API (`NPPM_LINUX_*`). The editor
 implements the `NPPM_*` messages and the few Win32 calls plugins use (`MessageBox`,
@@ -109,7 +109,7 @@ inside).
 
 ### Version
 
-The package version is the port's version plus the Notepad++ version it is built from, read from
+The package version is the port's version plus the upstream editor's version it is built from, read from
 `PowerEditor/src/resource.h`: e.g. `0.17.0+npp8.9.9.1`. `linux/build.sh version` prints it.
 
 ### GitHub Actions
