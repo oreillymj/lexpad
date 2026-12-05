@@ -12,9 +12,6 @@ this repository. It runs on Wayland and X11.
 This is the `linux-port` branch of a fork of the [upstream repository](https://github.com/notepad-plus-plus/notepad-plus-plus). The upstream
 README (Windows) is in [README_Windows.md](README_Windows.md). The Windows build is unaffected.
 
-> NotepadPP_Linux is an independent project. It is not affiliated with or endorsed by the
-> upstream editor's authors, and it uses neither the upstream editor's name nor its logo.
-
 **Download:** [latest release](https://github.com/oreillymj/notepad-plus-plus/releases/latest):
 a `.deb` for Ubuntu 24.04+ / Debian 13, and RPMs for Fedora and Rocky Linux / RHEL / AlmaLinux 9
 and 10. The command is `notepadpp-linux`.
