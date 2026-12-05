@@ -1,18 +1,20 @@
-# Notepad++ for Linux
+# NotepadPP_Linux
 
-A native Linux port of [Notepad++](https://notepad-plus-plus.org/), built from Notepad++'s own
-sources with a GTK 3 front end. It is not Wine: Scintilla runs on its GTK backend, and the
-editor reads Notepad++'s language definitions, themes, auto-completion files and icons directly
-from this repository. It runs on Wayland and X11.
+A native Linux source code editor derived from the [Notepad++](https://notepad-plus-plus.org/)
+source code, with a GTK 3 front end. It is not Wine: Scintilla runs on its GTK backend, and the
+editor reads Notepad++'s language definitions, themes and auto-completion files directly from
+this repository. It runs on Wayland and X11.
 
-This is the `linux-port` branch of a Notepad++ fork. The original Notepad++ README (Windows) is in
-[README_Windows.md](README_Windows.md). The Windows build is unaffected by the port.
+This is the `linux-port` branch of a fork of the Notepad++ repository. The original Notepad++
+README (Windows) is in [README_Windows.md](README_Windows.md). The Windows build is unaffected.
+
+> Notepad++ is a trademark of Don Ho. NotepadPP_Linux is an independent project: it is not
+> affiliated with or endorsed by the Notepad++ project, and it does not use the Notepad++ name
+> or logo for itself.
 
 **Download:** [latest release](https://github.com/oreillymj/notepad-plus-plus/releases/latest):
 a `.deb` for Ubuntu 24.04+ / Debian 13, and RPMs for Fedora and Rocky Linux / RHEL / AlmaLinux 9
-and 10.
-
-![Notepad++ for Linux with the Plugins menu open](linux/docs/screenshots/plugins-menu.png)
+and 10. The command is `notepadpp-linux`.
 
 ## What's included
 
@@ -21,9 +23,9 @@ and 10.
   editing, Find / Replace / Find in Files with regular expressions, encodings and EOL conversion,
   line operations, macros, auto-completion and call tips, Run…, printing and PDF export.
   [linux/README.md](linux/README.md) has the full feature list and what isn't ported yet.
-- **13 plugins**, rebuilt from their own sources as native Linux plugins, in the
-  [notepad-plus-plus-linux-plugins](https://github.com/oreillymj/notepad-plus-plus-linux-plugins)
-  repository (the `linux/plugins` submodule). The packages include them all:
+- **13 plugins**, rebuilt from the sources of existing Notepad++ plugins as native Linux plugins,
+  in the [plugins repository](https://github.com/oreillymj/notepad-plus-plus-linux-plugins)
+  (the `linux/plugins` submodule). The packages include them all:
 
   | Plugin | What it does |
   |---|---|
@@ -41,12 +43,8 @@ and 10.
   | XML Tools | XML validation, XPath, XSLT and pretty-printing |
   | YAML Tools | YAML lint (yamllint rules) and Kubernetes manifest validation |
 
-- **A plugin SDK** (`linux/sdk/`) with Notepad++'s plugin headers, so plugins can be ported with
-  few changes.
-
-YAML Tools checking a Kubernetes manifest, with MultiClipboard's panel on the right:
-
-![YAML validation results and the About dialog](linux/docs/screenshots/yaml-validation.webp)
+- **A plugin SDK** (`linux/sdk/`) with Notepad++'s plugin headers, so Notepad++ plugins can be
+  ported with few changes.
 
 ## Building
 
@@ -63,5 +61,6 @@ Actions workflows.
 
 ## Licence
 
-GPL-3.0-or-later, like Notepad++. Notepad++ is © Don Ho and contributors; Scintilla and Lexilla
-are © Neil Hodgson. [linux/LICENCE.md](linux/LICENCE.md) credits the authors of every plugin.
+GPL-3.0-or-later, like Notepad++. The Notepad++ source code is © Don Ho and contributors;
+Scintilla and Lexilla are © Neil Hodgson. [linux/LICENCE.md](linux/LICENCE.md) credits the
+authors of every plugin. The application icon (`linux/packaging/icons`) was made for this project.

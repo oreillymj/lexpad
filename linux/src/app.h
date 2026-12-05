@@ -1,4 +1,4 @@
-// Notepad++ for Linux (GTK3 port built on Notepad++'s Scintilla/Lexilla)
+// NotepadPP_Linux (GTK3 port built on Notepad++'s Scintilla/Lexilla)
 // This program is free software; you can redistribute it and/or modify it under the
 // terms of the GNU General Public License as published by the Free Software Foundation;
 // either version 3 of the License, or (at your option) any later version.
@@ -23,7 +23,7 @@
 #include "ScintillaWidget.h"
 #include "SciLexer.h"
 
-#define APP_NAME      "Notepad++"
+#define APP_NAME      "NotepadPP_Linux"
 #define APP_PKG       "notepadpp-linux"
 #define APP_ID        "org.notepadpp_linux.Editor"
 #ifndef APP_VERSION

@@ -1,10 +1,10 @@
 #!/bin/bash
-# Notepad++ for Linux: build wrapper around linux/Makefile.
+# NotepadPP_Linux: build wrapper around linux/Makefile.
 #
 #   linux/build.sh [options] [command] [args]
 #
 # Commands:
-#   (none)             the editor and its data (build/notepad++), plus the plugins if enabled
+#   (none)             the editor and its data (build/notepadpp-linux), plus the plugins if enabled
 #   editor             the editor and its data only
 #   plugins            the bundled plugins only (build/plugins)
 #   deb                the .deb (build/notepadpp-linux_<version>_<arch>.deb)
@@ -19,7 +19,7 @@
 # Options:
 #   --with-plugins     build and package the plugins (needs the linux/plugins submodule:
 #                      git submodule update --init linux/plugins)
-#   --no-plugins       Notepad++ alone (what CI builds); no submodule needed
+#   --no-plugins       the editor alone (what CI builds); no submodule needed
 #   Default: with plugins when the submodule is checked out, else without.
 #
 # Environment: JOBS (parallel jobs, default: number of CPUs).
@@ -78,7 +78,7 @@ case "$cmd" in
 	plugins)    "${MAKE[@]}" plugins ;;
 	deb)        "${MAKE[@]}" deb ;;
 	rpm)        if [ $# -gt 0 ]; then "${MAKE[@]}" rpm DISTS="$*"; else "${MAKE[@]}" rpm; fi ;;
-	run)        "${MAKE[@]}" all && exec ./build/notepad++ -multiInst "$@" ;;
+	run)        "${MAKE[@]}" all && exec ./build/notepadpp-linux -multiInst "$@" ;;
 	clean)      make clean ;;
 	deps)       check_deps ;;
 	version)    make -s version ;;

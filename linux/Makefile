@@ -1,7 +1,7 @@
-# Notepad++ for Linux (GTK 3), built from the notepad-plus-plus repository this folder is in:
+# NotepadPP_Linux (GTK 3), built from the notepad-plus-plus repository this folder is in:
 # its scintilla/, lexilla/ and PowerEditor data, with a GTK front end (src/).
 #
-#   make              the editor and its data (build/notepad++, run it from there), and the plugins
+#   make              the editor and its data (build/notepadpp-linux, run it from there), and the plugins
 #                     when they are enabled (see PLUGINS)
 #   make editor       the editor and its data only
 #   make plugins      the bundled plugins (the plugins/ submodule) into build/plugins
@@ -10,13 +10,13 @@
 #   make install      install into $(DESTDIR)$(PREFIX)
 #
 # PLUGINS=1 builds and packages the plugins from the plugins/ submodule
-# (git submodule update --init linux/plugins); PLUGINS=0 builds Notepad++ alone, without the
+# (git submodule update --init linux/plugins); PLUGINS=0 builds the editor alone, without the
 # submodule. Default: 1 when the submodule is checked out.
 
 NPP      := ..
 SCI      := $(NPP)/scintilla
 LEX      := $(NPP)/lexilla
-PORT_VERSION := 0.16.2
+PORT_VERSION := 0.17.0
 NPP_VERSION  := $(shell sed -n 's/^\#define VERSION_PRODUCT_VALUE L"\([0-9.]*\).*/\1/p' $(NPP)/PowerEditor/src/resource.h 2>/dev/null)
 VERSION  ?= $(PORT_VERSION)+npp$(NPP_VERSION)
 PREFIX   ?= /usr
@@ -49,9 +49,9 @@ LEX_FLAGS = -fPIC -DNDEBUG -I$(LEX)/include -I$(SCI)/include -I$(LEX)/lexlib -st
 
 all: editor $(if $(filter 1,$(PLUGINS)),plugins)
 
-editor: build/notepad++ data
+editor: build/notepadpp-linux data
 
-build/notepad++: $(OBJS) $(LEX_LIB) $(SCI_LIB) src/plugin-exports.list
+build/notepadpp-linux: $(OBJS) $(LEX_LIB) $(SCI_LIB) src/plugin-exports.list
 	$(CXX) $(LDFLAGS) -Wl,--dynamic-list=src/plugin-exports.list -o $@ $(OBJS) $(LEX_LIB) $(SCI_LIB) $(GTK_LIBS) -lpthread
 
 plugins:
@@ -100,11 +100,10 @@ rpm: data
 	PLUGINS=$(PLUGINS) sh tools/build-rpm.sh "$(VERSION)" $(DISTS)
 
 install: all
-	install -Dm755 build/notepad++ $(DESTDIR)$(PREFIX)/bin/notepad++
-	ln -sf notepad++ $(DESTDIR)$(PREFIX)/bin/npp
+	install -Dm755 build/notepadpp-linux $(DESTDIR)$(PREFIX)/bin/notepadpp-linux
 	install -d $(DESTDIR)$(PREFIX)/share/$(PKG)/icons
 	cp -r build/data/langs.xml build/data/stylers.xml build/data/themes build/data/APIs build/data/functionList $(DESTDIR)$(PREFIX)/share/$(PKG)/
-	cp -r build/data/icons/toolbar build/data/icons/toolbar-dark build/data/icons/tabbar build/data/icons/npp.png \
+	cp -r build/data/icons/toolbar build/data/icons/toolbar-dark build/data/icons/tabbar build/data/icons/app.png \
 		$(DESTDIR)$(PREFIX)/share/$(PKG)/icons/
 	for s in 16 32 48 64 128 256; do \
 		install -Dm644 build/data/icons/hicolor/$$s.png $(DESTDIR)$(PREFIX)/share/icons/hicolor/$${s}x$${s}/apps/$(PKG).png; \
@@ -119,7 +118,7 @@ install: all
 		for f in $$d*; do install -m644 $$f $(DESTDIR)$(PREFIX)/lib/$(PKG)/plugins/$$n/; done; done; fi
 
 run: all
-	./build/notepad++ -multiInst
+	./build/notepadpp-linux -multiInst
 
 version:
 	@echo $(VERSION)

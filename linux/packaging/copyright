@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: Notepad++ (Linux GTK port)
-Source: https://github.com/notepad-plus-plus/notepad-plus-plus
+Upstream-Name: NotepadPP_Linux (derived from Notepad++)
+Source: https://github.com/oreillymj/notepad-plus-plus/tree/linux-port
 
 Files: *
 Copyright: Don Ho and the Notepad++ contributors

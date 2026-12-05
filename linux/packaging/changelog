@@ -1,3 +1,13 @@
+notepadpp-linux (0.17.0+npp8.9.9.1) noble; urgency=low
+
+  * Renamed NotepadPP_Linux. Notepad++ is a trademark of Don Ho, and this
+    project is not affiliated with or endorsed by the Notepad++ project.
+  * The command is now notepadpp-linux; the notepad++ and npp commands are
+    gone.
+  * New application icon and About dialog logo, made for this project.
+
+ -- NotepadPP_Linux <noreply@localhost>  Sat, 05 Dec 2026 12:00:00 +0000
+
 notepadpp-linux (0.16.2+npp8.9.9.1) noble; urgency=low
 
   * First release built by GitHub Actions, with RPMs for Fedora and Rocky
@@ -7,7 +17,7 @@ notepadpp-linux (0.16.2+npp8.9.9.1) noble; urgency=low
     Scintilla/Lexilla are built position-independent.
   * Builds with GCC 16 (missing <algorithm> includes).
 
- -- Notepad++ Linux port <noreply@localhost>  Wed, 02 Dec 2026 12:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Wed, 02 Dec 2026 12:00:00 +0000
 
 notepadpp-linux (0.16.1+npp8.9.9.1) noble; urgency=low
 
@@ -17,7 +27,7 @@ notepadpp-linux (0.16.1+npp8.9.9.1) noble; urgency=low
     clipboard cancelled the read still under way and GTK printed "error
     reading selection buffer: Operation was cancelled".
 
- -- Notepad++ Linux port <noreply@localhost>  Thu, 17 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Thu, 17 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.16.0+npp8.9.9.1) noble; urgency=low
 
@@ -50,7 +60,7 @@ notepadpp-linux (0.16.0+npp8.9.9.1) noble; urgency=low
     NPPM_LINUX_GETOPTION and grey out menu items with
     NPPM_LINUX_ENABLEMENUITEM.
 
- -- Notepad++ Linux port <noreply@localhost>  Wed, 16 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Wed, 16 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.15.0+npp8.9.9.1) noble; urgency=low
 
@@ -63,16 +73,16 @@ notepadpp-linux (0.15.0+npp8.9.9.1) noble; urgency=low
     void elements such as <br>, self-closing tags, comments or inside
     scripts). All off by default, as in Notepad++.
 
- -- Notepad++ Linux port <noreply@localhost>  Tue, 15 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Tue, 15 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.14.1+npp8.9.9.1) noble; urgency=low
 
-  * MultiClipboard: text copied or cut in Notepad++ is added to the list
+  * MultiClipboard: text copied or cut in the editor is added to the list
     under Wayland too. Wayland's clipboard events don't say which program
     copied, so every copy was taken for another program's and only listed
     with "Copy text from other programs" on.
 
- -- Notepad++ Linux port <noreply@localhost>  Mon, 14 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Mon, 14 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.14.0+npp8.9.9.1) noble; urgency=low
 
@@ -89,7 +99,7 @@ notepadpp-linux (0.14.0+npp8.9.9.1) noble; urgency=low
     and dialogs keep their keys.
   * Plugins can create hidden editors (NPPM_CREATESCINTILLAHANDLE).
 
- -- Notepad++ Linux port <noreply@localhost>  Sun, 13 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Sun, 13 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.13.0+npp8.9.9.1) noble; urgency=low
 
@@ -112,7 +122,7 @@ notepadpp-linux (0.13.0+npp8.9.9.1) noble; urgency=low
   * Shortcuts with Alt now take priority over the menu bar's Alt+letter keys
     when a command uses them (as on Windows).
 
- -- Notepad++ Linux port <noreply@localhost>  Sat, 12 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Sat, 12 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.12.0+npp8.9.9.1) noble; urgency=low
 
@@ -129,14 +139,14 @@ notepadpp-linux (0.12.0+npp8.9.9.1) noble; urgency=low
   * Saving a new document starts in the Documents folder (the home folder
     if there is none).
 
- -- Notepad++ Linux port <noreply@localhost>  Fri, 11 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Fri, 11 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.11.0+npp8.9.9.1) noble; urgency=low
 
   * Session snapshot (Settings > Preferences > Backup, on by default): the
     unsaved text of new documents and modified files is kept in
     ~/.notepadpp-linux/tempfiles and restored, with the tab order and the active
-    tab, the next time Notepad++ starts. Quitting no longer asks to save.
+    tab, the next time the editor starts. Quitting no longer asks to save.
   * User Defined Languages: Notepad++ UDL files in
     ~/.notepadpp-linux/userDefineLangs (or userDefineLang.xml) are
     listed at the end of the Language menu and picked by file extension,
@@ -145,7 +155,7 @@ notepadpp-linux (0.11.0+npp8.9.9.1) noble; urgency=low
     and a link to the Notepad++ UDL collection. Comment toggling uses the
     UDL's comment markers.
 
- -- Notepad++ Linux port <noreply@localhost>  Thu, 10 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Thu, 10 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.10.0+npp8.9.9.1) noble; urgency=low
 
@@ -169,7 +179,7 @@ notepadpp-linux (0.10.0+npp8.9.9.1) noble; urgency=low
     remembered in the session).
   * A clone now keeps the line ending of its document.
 
- -- Notepad++ Linux port <noreply@localhost>  Wed, 09 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Wed, 09 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.9.0+npp8.9.9.1) noble; urgency=low
 
@@ -197,7 +207,7 @@ notepadpp-linux (0.9.0+npp8.9.9.1) noble; urgency=low
     re-indent keeps every token and comment. "Reindent / tidy" re-indents
     JSON files as JSON and everything else as YAML.
 
- -- Notepad++ Linux port <noreply@localhost>  Tue, 08 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Tue, 08 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.8.1+npp8.9.9.1) noble; urgency=low
 
@@ -208,7 +218,7 @@ notepadpp-linux (0.8.1+npp8.9.9.1) noble; urgency=low
     opens the lines as a pretty-printed JSON array in a new document, the
     reverse of "Array to JSON Lines".
 
- -- Notepad++ Linux port <noreply@localhost>  Mon, 07 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Mon, 07 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.8.0+npp8.9.9.1) noble; urgency=low
 
@@ -231,7 +241,7 @@ notepadpp-linux (0.8.0+npp8.9.9.1) noble; urgency=low
     The engine passes upstream's RemesPath, parser, schema, JSON to CSV and
     JSON Lines unit tests.
 
- -- Notepad++ Linux port <noreply@localhost>  Sun, 06 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Sun, 06 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.7.1+npp8.9.9.1) noble; urgency=low
 
@@ -242,7 +252,7 @@ notepadpp-linux (0.7.1+npp8.9.9.1) noble; urgency=low
     the defaults the output is exactly that of the `base64` command. Both
     work on the selection, or the whole document when nothing is selected.
 
- -- Notepad++ Linux port <noreply@localhost>  Sat, 05 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Sat, 05 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.7.0+npp8.9.9.1) noble; urgency=low
 
@@ -259,7 +269,7 @@ notepadpp-linux (0.7.0+npp8.9.9.1) noble; urgency=low
   * Plugin menus: an item moved into a submenu keeps its check mark, and a
     check mark set later keeps the submenu label.
 
- -- Notepad++ Linux port <noreply@localhost>  Fri, 04 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Fri, 04 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.6.0+npp8.9.9.1) noble; urgency=low
 
@@ -274,7 +284,7 @@ notepadpp-linux (0.6.0+npp8.9.9.1) noble; urgency=low
   * XML Tools fix: an error annotation no longer scrolls the view to the far
     right; it only scrolls when the message does not fit.
 
- -- Notepad++ Linux port <noreply@localhost>  Thu, 03 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Thu, 03 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.5.0+npp8.9.9.1) noble; urgency=low
 
@@ -289,7 +299,7 @@ notepadpp-linux (0.5.0+npp8.9.9.1) noble; urgency=low
     LoadLibrary/GetProcAddress/FreeLibrary (dlopen); Move tab forward/
     backward menu commands; plugin status-bar text has a tooltip.
 
- -- Notepad++ Linux port <noreply@localhost>  Wed, 02 Dec 2026 01:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Wed, 02 Dec 2026 01:00:00 +0000
 
 notepadpp-linux (0.4.1+npp8.9.9.1) noble; urgency=low
 
@@ -297,7 +307,7 @@ notepadpp-linux (0.4.1+npp8.9.9.1) noble; urgency=low
     "This works on a ... document" messages say a saved file with that
     extension is needed; the duckdb-not-found message gives Linux advice.
 
- -- Notepad++ Linux port <noreply@localhost>  Tue, 01 Dec 2026 03:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Tue, 01 Dec 2026 03:00:00 +0000
 
 notepadpp-linux (0.4.0+npp8.9.9.1) noble; urgency=low
 
@@ -310,7 +320,7 @@ notepadpp-linux (0.4.0+npp8.9.9.1) noble; urgency=low
     menu item names is no longer shown literally.
   * Packages ship every file in a plugin's folder (e.g. help files).
 
- -- Notepad++ Linux port <noreply@localhost>  Tue, 01 Dec 2026 02:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Tue, 01 Dec 2026 02:00:00 +0000
 
 notepadpp-linux (0.3.1+npp8.9.9.1) noble; urgency=low
 
@@ -318,7 +328,7 @@ notepadpp-linux (0.3.1+npp8.9.9.1) noble; urgency=low
     Wayland): GTK 3 provides them natively, and GTK printed "Not loading
     module atk-bridge" where the module file exists.
 
- -- Notepad++ Linux port <noreply@localhost>  Tue, 01 Dec 2026 00:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Tue, 01 Dec 2026 00:00:00 +0000
 
 notepadpp-linux (0.3.0+npp8.9.9.1) noble; urgency=low
 
@@ -330,7 +340,7 @@ notepadpp-linux (0.3.0+npp8.9.9.1) noble; urgency=low
   * Bundled plugin: JSON Viewer 2.2.1 (tree panel, format, format JSON
     lines, compress, sort by key, validate, search, settings).
 
- -- Notepad++ Linux port <noreply@localhost>  Mon, 30 Nov 2026 23:30:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Mon, 30 Nov 2026 23:30:00 +0000
 
 notepadpp-linux (0.2.0+npp8.9.9.1) noble; urgency=low
 
@@ -340,7 +350,7 @@ notepadpp-linux (0.2.0+npp8.9.9.1) noble; urgency=low
   * Bundled plugins: EditorConfig 0.4.0 (with EditorConfig C Core 0.12.9) and
     IndentByFold 0.7.3.
 
- -- Notepad++ Linux port <noreply@localhost>  Mon, 30 Nov 2026 22:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Mon, 30 Nov 2026 22:00:00 +0000
 
 notepadpp-linux (0.1.3+npp8.9.9.1) noble; urgency=low
 
@@ -348,24 +358,24 @@ notepadpp-linux (0.1.3+npp8.9.9.1) noble; urgency=low
   * Use the normal arrow cursor over margins on Wayland
     (no "Unable to load right_ptr from the cursor theme").
 
- -- Notepad++ Linux port <noreply@localhost>  Mon, 30 Nov 2026 21:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Mon, 30 Nov 2026 21:00:00 +0000
 
 notepadpp-linux (0.1.2+npp8.9.9.1) noble; urgency=medium
 
   * Fix 100% CPU use with plain-text documents (no lexer left Scintilla's
     idle styling running forever).
 
- -- Notepad++ Linux port <noreply@localhost>  Mon, 30 Nov 2026 20:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Mon, 30 Nov 2026 20:00:00 +0000
 
 notepadpp-linux (0.1.1+npp8.9.9.1) noble; urgency=medium
 
   * Fix startup segfault on Ubuntu desktops that load appmenu-gtk-module
     (use a plain GtkWindow instead of GtkApplicationWindow).
 
- -- Notepad++ Linux port <noreply@localhost>  Mon, 30 Nov 2026 18:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Mon, 30 Nov 2026 18:00:00 +0000
 
 notepadpp-linux (0.1.0+npp8.9.9.1) noble; urgency=low
 
   * First native GTK 3 build of the Notepad++ editing core.
 
- -- Notepad++ Linux port <noreply@localhost>  Mon, 30 Nov 2026 12:00:00 +0000
+ -- NotepadPP_Linux <noreply@localhost>  Mon, 30 Nov 2026 12:00:00 +0000

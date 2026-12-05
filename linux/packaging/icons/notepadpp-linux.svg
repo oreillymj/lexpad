@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NotepadPP_Linux application icon: a page of code with a code badge. GPL-3.0-or-later. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- page with a folded corner -->
+  <path d="M62 18 H164 L206 60 V218 a16 16 0 0 1 -16 16 H62 a16 16 0 0 1 -16 -16 V34 a16 16 0 0 1 16 -16 Z"
+        fill="#f6f8fb" stroke="#35618f" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M164 18 V46 a14 14 0 0 0 14 14 H206" fill="#d5e1ee" stroke="#35618f" stroke-width="8" stroke-linejoin="round"/>
+  <!-- lines of code -->
+  <rect x="70"  y="76"  width="62" height="12" rx="6" fill="#35618f"/>
+  <rect x="90"  y="102" width="84" height="12" rx="6" fill="#e07b39"/>
+  <rect x="90"  y="128" width="52" height="12" rx="6" fill="#8aa7c7"/>
+  <rect x="70"  y="154" width="40" height="12" rx="6" fill="#35618f"/>
+  <rect x="70"  y="180" width="56" height="12" rx="6" fill="#8aa7c7"/>
+  <!-- </> badge -->
+  <circle cx="190" cy="192" r="52" fill="#2b7a9e" stroke="#f6f8fb" stroke-width="8"/>
+  <path d="M172 170 L150 192 L172 214 M208 170 L230 192 L208 214 M198 164 L182 220"
+        fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

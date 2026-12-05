@@ -1,4 +1,4 @@
-// Notepad++ for Linux - main window, documents, menus, settings and session
+// NotepadPP_Linux - main window, documents, menus, settings and session
 #include "app.h"
 #include "menuCmdID.h"   // Notepad++ IDM_* ids (sdk/include)
 #include <algorithm>
@@ -2011,7 +2011,7 @@ static void cmd_prefs()
 		GtkWidget* f = frameAt("Multi-Instance Settings", 0, 0);
 		radiosIn(f, {"Default (mono-instance)", "Always in multi-instance mode", "Open session in a new instance"},
 		         st.multiInst, 0, miR);
-		noteIn(f, "* The modification of this setting needs to restart Notepad++", 3);
+		noteIn(f, "* The modification of this setting needs to restart NotepadPP_Linux", 3);
 		f = frameAt("Customize Insert Date Time", 0, 1);
 		dtRev = checkIn(f, "Reverse default date time order (short & long formats)", st.dtReverse, 0);
 		GtkWidget* l = gtk_label_new("Custom format:");
@@ -2278,15 +2278,16 @@ static void cmd_about()
 {
 	GtkWidget* d = gtk_about_dialog_new();
 	gtk_window_set_transient_for(GTK_WINDOW(d), GTK_WINDOW(app.win));
-	gtk_about_dialog_set_program_name(GTK_ABOUT_DIALOG(d), "Notepad++ for Linux");
+	gtk_about_dialog_set_program_name(GTK_ABOUT_DIALOG(d), "NotepadPP_Linux");
 	gtk_about_dialog_set_version(GTK_ABOUT_DIALOG(d), APP_VERSION);
 	gtk_about_dialog_set_comments(GTK_ABOUT_DIALOG(d),
-		"A native GTK 3 port of Notepad++'s editing core.\n"
-		"Uses Notepad++'s Scintilla & Lexilla, language definitions,\nthemes and auto-completion files.");
+		"A native GTK 3 source code editor derived from the Notepad++ source code.\n"
+		"Uses Scintilla & Lexilla, and Notepad++'s language definitions,\nthemes and auto-completion files.\n\n"
+		"Notepad++ is a trademark of Don Ho. This project is not affiliated\nwith or endorsed by the Notepad++ project.");
 	gtk_about_dialog_set_copyright(GTK_ABOUT_DIALOG(d), "Notepad++ \xC2\xA9 Don Ho and contributors\nScintilla & Lexilla \xC2\xA9 Neil Hodgson");
 	gtk_about_dialog_set_license_type(GTK_ABOUT_DIALOG(d), GTK_LICENSE_GPL_3_0);
-	gtk_about_dialog_set_website(GTK_ABOUT_DIALOG(d), "https://notepad-plus-plus.org/");
-	if (GdkPixbuf* pb = icon_pix("npp.png", 128)) gtk_about_dialog_set_logo(GTK_ABOUT_DIALOG(d), pb);
+	gtk_about_dialog_set_website(GTK_ABOUT_DIALOG(d), "https://github.com/oreillymj/notepad-plus-plus/tree/linux-port");
+	if (GdkPixbuf* pb = icon_pix("app.png", 128)) gtk_about_dialog_set_logo(GTK_ABOUT_DIALOG(d), pb);
 	gtk_dialog_run(GTK_DIALOG(d));
 	gtk_widget_destroy(d);
 }
@@ -3067,7 +3068,7 @@ static GtkWidget* build_menus()
 	app.pluginsMenu = submenu(bar, "_Plugins");   // filled by plugins_load()
 
 	m = submenu(bar, "_?");
-	item(m, "_About Notepad++ for Linux", cmd_about, "F1");
+	item(m, "_About NotepadPP_Linux", cmd_about, "F1");
 
 	rebuild_recent_menu();
 	rebuild_theme_menu();
@@ -3447,7 +3448,7 @@ static void build_window()
 	gtk_window_set_default_size(GTK_WINDOW(app.win), app.set.winW, app.set.winH);
 	if (app.set.maximized) gtk_window_maximize(GTK_WINDOW(app.win));
 	if (app.set.alwaysOnTop) gtk_window_set_keep_above(GTK_WINDOW(app.win), TRUE);
-	std::string iconPath = app.dataDir + "/icons/npp.png";
+	std::string iconPath = app.dataDir + "/icons/app.png";
 	gtk_window_set_icon_from_file(GTK_WINDOW(app.win), iconPath.c_str(), nullptr);
 	gtk_window_set_default_icon_name(APP_PKG);
 
@@ -3766,7 +3767,7 @@ static void drop_useless_gtk_modules()
 int main(int argc, char** argv)
 {
 	drop_useless_gtk_modules();
-	// hidden helper: notepad++ --export-pdf out.pdf in.txt
+	// hidden helper: notepadpp-linux --export-pdf out.pdf in.txt
 	if (argc == 4 && !strcmp(argv[1], "--export-pdf")) {
 		gtk_init(&argc, &argv);
 		init_data();
@@ -3780,11 +3781,11 @@ int main(int argc, char** argv)
 		return 0;
 	}
 	if (argc == 2 && (!strcmp(argv[1], "--version") || !strcmp(argv[1], "-v"))) {
-		printf("Notepad++ for Linux %s\n", APP_VERSION);
+		printf("NotepadPP_Linux %s\n", APP_VERSION);
 		return 0;
 	}
 	if (argc == 2 && (!strcmp(argv[1], "--help") || !strcmp(argv[1], "-h"))) {
-		printf("Usage: notepad++ [-multiInst] [-nosession] [-openSession SESSIONFILE] [FILE...]\n");
+		printf("Usage: notepadpp-linux [-multiInst] [-nosession] [-openSession SESSIONFILE] [FILE...]\n");
 		return 0;
 	}
 	bool multi = false;

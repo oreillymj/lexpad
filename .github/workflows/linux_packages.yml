@@ -1,6 +1,6 @@
 name: Linux_packages
 
-# Notepad++ for Linux with all its plugins (the linux/plugins submodule): one .deb and RPMs for
+# NotepadPP_Linux with all its plugins (the linux/plugins submodule): one .deb and RPMs for
 # Fedora and Rocky Linux. Linux_build (linux_build.yml) is the editor-only build; this one is the
 # all-in-one package. Pushing a tag named linux-v<version> publishes the packages as a release.
 on:
@@ -43,16 +43,16 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends $BUILD_DEPS
 
-    - name: Build Notepad++ for Linux with its plugins, and the .deb
+    - name: Build NotepadPP_Linux with its plugins, and the .deb
       run: JOBS=$(nproc) linux/build.sh --with-plugins deb
 
     - name: Install the .deb and check every plugin loads
       run: |
         dpkg-deb --info linux/build/*.deb
         sudo apt-get install -y --no-install-recommends xvfb ./linux/build/*.deb
-        notepad++ --version
+        notepadpp-linux --version
         packaged=$(dpkg-deb --contents linux/build/*.deb | grep -c '\.so$')
-        xvfb-run -a sh -c 'NPP_DEBUG=1 timeout 10 notepad++' > run.log 2>&1 || true
+        xvfb-run -a sh -c 'NPP_DEBUG=1 timeout 10 notepadpp-linux' > run.log 2>&1 || true
         grep '^plugin:' run.log || true
         loaded=$(grep -c '^plugin:' run.log || true)
         echo "plugins packaged: $packaged, loaded: $loaded"
@@ -128,7 +128,7 @@ jobs:
       run: |
         ls -l packages
         gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" \
-          --title "Notepad++ for Linux ${GITHUB_REF_NAME#linux-v}" --notes "Notepad++ for Linux (GTK 3) with its plugins.
+          --title "NotepadPP_Linux ${GITHUB_REF_NAME#linux-v}" --notes "NotepadPP_Linux (GTK 3) with its plugins.
 
         - \`.deb\`: Ubuntu 24.04 and later, Debian 13
         - \`.fc*.rpm\`: Fedora

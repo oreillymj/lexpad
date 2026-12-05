@@ -1,5 +1,6 @@
 #!/bin/sh
-# Copies Notepad++'s language/theme/API definitions and converts its icons to PNG.
+# Copies Notepad++'s language/theme/API definitions, converts its toolbar and tab icons to PNG
+# and adds the port's own application icon.
 # usage: prepare-data.sh <upstream-dir> <out-dir>
 set -e
 UP="$1"
@@ -40,8 +41,10 @@ for n in saved unsaved readonly; do
 	convert "$f[$(frame "$f" 16)]" "$OUT/icons/tabbar/$n.png"
 done
 
-convert "$ICO/npp.ico[$(frame "$ICO/npp.ico" 256)]" "$OUT/icons/npp.png"
+# the port's own application icon (packaging/icons, rendered from notepadpp-linux.svg)
+APPICONS="$(dirname "$0")/../packaging/icons"
+cp "$APPICONS/256.png" "$OUT/icons/app.png"
 for s in 16 32 48 64 128 256; do
-	convert "$ICO/npp.ico[$(frame "$ICO/npp.ico" $s)]" -resize ${s}x${s} "$OUT/icons/hicolor/$s.png"
+	cp "$APPICONS/$s.png" "$OUT/icons/hicolor/$s.png"
 done
 echo "data prepared in $OUT"

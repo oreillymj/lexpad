@@ -1,6 +1,6 @@
 name: Linux_build
 
-# Notepad++ for Linux (linux/): the GTK 3 editor alone, without the plugins submodule.
+# NotepadPP_Linux (linux/): the GTK 3 editor alone, without the plugins submodule.
 # The Windows build is CI_build.yml; nothing in linux/ is part of it.
 on:
   push:
@@ -45,11 +45,11 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends build-essential pkg-config libgtk-3-dev imagemagick
 
-    - name: Build Notepad++ for Linux and its .deb
+    - name: Build NotepadPP_Linux and its .deb
       run: linux/build.sh --no-plugins deb
 
     - name: Check the binary runs
-      run: linux/build/notepad++ --version
+      run: linux/build/notepadpp-linux --version
 
     - name: Archive the .deb
       uses: actions/upload-artifact@v7

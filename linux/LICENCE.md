@@ -1,11 +1,15 @@
 # Licences and attribution
 
-Notepad++ for Linux is a GTK 3 front end for Notepad++'s editing core. It is built from this
+NotepadPP_Linux is a GTK 3 front end for Notepad++'s editing core. It is built from this
 repository's Notepad++ sources and is distributed, like Notepad++, under the
 **GNU General Public License, version 3 or later**: see [`LICENSE`](../LICENSE) at the root of
 the repository.
 
 ## Notepad++
+
+Notepad++ is a trademark of Don Ho. NotepadPP_Linux is not affiliated with or endorsed by the
+Notepad++ project and uses neither its name nor its logo for itself.
+
 
 Notepad++ is Copyright © Don Ho and the Notepad++ contributors
 ([notepad-plus-plus/notepad-plus-plus](https://github.com/notepad-plus-plus/notepad-plus-plus)).
@@ -14,10 +18,15 @@ The Linux port uses, from this repository:
 - Scintilla and Lexilla, including Notepad++'s user-defined-language lexer
 - the language and style definitions (`langs.model.xml`, `stylers.model.xml`) and themes
 - the auto-completion API files and Function List parser rules
-- the icons
+- the toolbar and tab icons
 - the plugin interface headers (`linux/sdk/include`)
 
 All are GPL-3.0-or-later, except Scintilla and Lexilla (below).
+
+## Application icon
+
+`linux/packaging/icons` (the application icon and its sizes) was made for this project and is
+distributed under the GNU General Public License, version 3 or later.
 
 ## Scintilla and Lexilla
 

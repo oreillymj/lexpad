@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds build/notepadpp-linux_<version>_<arch>.deb from build/notepad++ and build/data
+# Builds build/notepadpp-linux_<version>_<arch>.deb from build/notepadpp-linux and build/data
 # usage: build-deb.sh <version> [plugins: 1 to bundle build/plugins (default), 0 without]
 set -e
 VER="$1"
@@ -12,8 +12,8 @@ rm -rf build/deb
 mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/share/$PKG" "$STAGE/usr/share/applications" \
          "$STAGE/usr/share/doc/$PKG" "$STAGE/usr/share/metainfo"
 
-install -m 755 build/notepad++ "$STAGE/usr/bin/notepad++"
-strip --strip-unneeded "$STAGE/usr/bin/notepad++"
+install -m 755 build/notepadpp-linux "$STAGE/usr/bin/notepadpp-linux"
+strip --strip-unneeded "$STAGE/usr/bin/notepadpp-linux"
 
 # bundled plugins: usr/lib/notepadpp-linux/plugins/<Name>/<Name>.so
 for d in build/plugins/*/; do
@@ -24,11 +24,10 @@ for d in build/plugins/*/; do
 	for f in "$d"*; do install -m644 "$f" "$STAGE/usr/lib/$PKG/plugins/$n/"; done   # .so plus e.g. help files
 	strip --strip-unneeded "$STAGE/usr/lib/$PKG/plugins/$n/$n.so"
 done
-ln -s notepad++ "$STAGE/usr/bin/npp"
 
 cp -r build/data/langs.xml build/data/stylers.xml build/data/themes build/data/APIs build/data/functionList "$STAGE/usr/share/$PKG/"
 mkdir -p "$STAGE/usr/share/$PKG/icons"
-cp -r build/data/icons/toolbar build/data/icons/toolbar-dark build/data/icons/tabbar build/data/icons/npp.png "$STAGE/usr/share/$PKG/icons/"
+cp -r build/data/icons/toolbar build/data/icons/toolbar-dark build/data/icons/tabbar build/data/icons/app.png "$STAGE/usr/share/$PKG/icons/"
 for s in 16 32 48 64 128 256; do
 	d="$STAGE/usr/share/icons/hicolor/${s}x${s}/apps"
 	mkdir -p "$d"
@@ -51,7 +50,7 @@ TMP=$(mktemp -d)
 mkdir -p "$TMP/debian"
 printf 'Source: %s\n\nPackage: %s\nArchitecture: any\n' "$PKG" "$PKG" > "$TMP/debian/control"
 # plugins import SendMessageW etc. from the editor itself; dpkg-shlibdeps only warns about those
-BINS=$(find "$STAGE/usr/bin/notepad++" "$STAGE/usr/lib" -type f \( -name notepad++ -o -name '*.so' \) 2>/dev/null | sed "s#^#$PWD/#")
+BINS=$(find "$STAGE/usr/bin/notepadpp-linux" "$STAGE/usr/lib" -type f \( -name notepadpp-linux -o -name '*.so' \) 2>/dev/null | sed "s#^#$PWD/#")
 DEPS=$(cd "$TMP" && dpkg-shlibdeps -O $BINS 2>/dev/null | sed -n 's/^shlibs:Depends=//p')
 rm -rf "$TMP"
 [ -n "$DEPS" ] || DEPS="libc6, libgtk-3-0t64 | libgtk-3-0, libglib2.0-0t64 | libglib2.0-0, libstdc++6"
@@ -66,15 +65,16 @@ Architecture: $ARCH
 Installed-Size: $SIZE
 Depends: $DEPS
 Recommends: policykit-1 | pkexec, libgit2-1.9 | libgit2-1.8 | libgit2-1.7 | libgit2-1.5 | libgit2-1.1, libsqlite3-0, curl
-Maintainer: Notepad++ Linux port <noreply@localhost>
-Homepage: https://notepad-plus-plus.org/
-Description: Notepad++ source code editor - native GTK 3 port
- A native Linux build of the Notepad++ editing core. It uses Notepad++'s
- own Scintilla and Lexilla components (including the user-defined-language
- lexer), and reads Notepad++'s langs.xml, stylers.xml, themes and
- auto-completion API files.
+Maintainer: NotepadPP_Linux <noreply@localhost>
+Homepage: https://github.com/oreillymj/notepad-plus-plus/tree/linux-port
+Description: NotepadPP_Linux source code editor - native GTK 3
+ A native Linux (GTK 3) source code editor derived from the Notepad++
+ source code. It uses Scintilla and Lexilla (including Notepad++'s
+ user-defined-language lexer), and reads Notepad++'s langs.xml, stylers.xml,
+ themes and auto-completion API files. Notepad++ is a trademark of Don Ho;
+ this project is not affiliated with or endorsed by the Notepad++ project.
  .
- Features: tabs, syntax highlighting for ~90 languages, all Notepad++ themes,
+ Features: tabs, syntax highlighting for ~90 languages, all of Notepad++'s themes,
  code folding, bookmarks, change history, smart highlighting, brace matching,
  multi-caret and column (Alt+drag) editing, Find / Replace / Find in Files /
  Mark with Normal, Extended and PCRE regular-expression modes, search results
