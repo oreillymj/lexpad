@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Lexpad (derived from Notepad++)
-Source: https://github.com/oreillymj/lexpad/tree/linux-port
+Source: https://github.com/oreillymj/lexpad
 
 Files: *
 Copyright: Don Ho and the Notepad++ contributors

@@ -2286,7 +2286,7 @@ static void cmd_about()
 		"Notepad++ is a trademark of Don Ho. This project is not affiliated\nwith or endorsed by the Notepad++ project.");
 	gtk_about_dialog_set_copyright(GTK_ABOUT_DIALOG(d), "Notepad++ \xC2\xA9 Don Ho and contributors\nScintilla & Lexilla \xC2\xA9 Neil Hodgson");
 	gtk_about_dialog_set_license_type(GTK_ABOUT_DIALOG(d), GTK_LICENSE_GPL_3_0);
-	gtk_about_dialog_set_website(GTK_ABOUT_DIALOG(d), "https://github.com/oreillymj/lexpad/tree/linux-port");
+	gtk_about_dialog_set_website(GTK_ABOUT_DIALOG(d), "https://github.com/oreillymj/lexpad");
 	if (GdkPixbuf* pb = icon_pix("app.png", 128)) gtk_about_dialog_set_logo(GTK_ABOUT_DIALOG(d), pb);
 	gtk_dialog_run(GTK_DIALOG(d));
 	gtk_widget_destroy(d);

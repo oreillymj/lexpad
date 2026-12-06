@@ -115,7 +115,7 @@ The package version is the port's version plus the upstream editor's version it 
 ### GitHub Actions
 
 - `Linux_build` (`.github/workflows/linux_build.yml`): the editor alone, as a CI check.
-- `Linux_packages` (`.github/workflows/linux_packages.yml`): on the `linux-port` branch, the
+- `Linux_packages` (`.github/workflows/linux_packages.yml`): on the `main` branch, the
   all-in-one `.deb` (built on Ubuntu 24.04) and RPMs for Fedora, Rocky Linux 9 and 10, kept as
   the run's artifacts. It installs the `.deb` and checks every plugin loads. Pushing a tag
   `linux-v<version>` (e.g. `linux-v0.18.0`) also publishes them as a GitHub release.

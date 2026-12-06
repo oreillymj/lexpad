@@ -12,7 +12,7 @@ Version:        %{pkgver}
 Release:        1.npp%{upstreamver}%{?dist}
 Summary:        Lexpad source code editor - native GTK 3
 License:        GPL-3.0-or-later AND HPND AND GPL-2.0-or-later AND MIT AND BSD-2-Clause AND BSL-1.0
-URL:            https://github.com/oreillymj/lexpad/tree/linux-port
+URL:            https://github.com/oreillymj/lexpad
 Source0:        %{name}-%{version}.tar.gz
 # the package was called notepadpp-linux up to 0.17.0
 Obsoletes:      notepadpp-linux < 0.18.0

@@ -68,7 +68,7 @@ Recommends: policykit-1 | pkexec, libgit2-1.9 | libgit2-1.8 | libgit2-1.7 | libg
 Conflicts: notepadpp-linux
 Replaces: notepadpp-linux
 Maintainer: Lexpad <noreply@localhost>
-Homepage: https://github.com/oreillymj/lexpad/tree/linux-port
+Homepage: https://github.com/oreillymj/lexpad
 Description: Lexpad source code editor - native GTK 3
  A native Linux (GTK 3) source code editor derived from the Notepad++
  source code. It uses Scintilla and Lexilla (including Notepad++'s

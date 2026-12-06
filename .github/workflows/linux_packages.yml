@@ -6,7 +6,7 @@ name: Linux_packages
 on:
   push:
     branches:
-      - linux-port
+      - main
     tags:
       - 'linux-v*'
     paths:

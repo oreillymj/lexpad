@@ -9,7 +9,9 @@ A native Linux source code editor derived from the source code of the
 editor reads the upstream editor's language definitions, themes and auto-completion files directly from
 this repository. It runs on Wayland and X11.
 
-This is the `linux-port` branch of a fork of the [upstream repository](https://github.com/notepad-plus-plus/notepad-plus-plus). The upstream
+This repository is a fork of the [upstream repository](https://github.com/notepad-plus-plus/notepad-plus-plus). Lexpad is on the
+`main` branch; the upstream Windows code, as it was forked, is on the
+[`windows-upstream`](https://github.com/oreillymj/lexpad/tree/windows-upstream) branch. The upstream
 README (Windows) is in [README_Windows.md](README_Windows.md). The Windows build is unaffected.
 
 **Download:** [latest release](https://github.com/oreillymj/lexpad/releases/latest):
@@ -49,7 +51,7 @@ and 10. The command is `lexpad`.
 ## Building
 
 ```sh
-git clone -b linux-port --recurse-submodules https://github.com/oreillymj/lexpad.git
+git clone --recurse-submodules https://github.com/oreillymj/lexpad.git
 cd lexpad
 linux/build.sh deps                  # lists missing build packages
 linux/build.sh --with-plugins deb    # the editor and plugins in one .deb
