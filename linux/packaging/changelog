@@ -1,3 +1,12 @@
+lexpad (0.18.0+npp8.9.9.1) noble; urgency=low
+
+  * Renamed Lexpad: the package and command are lexpad, the app id is
+    io.github.oreillymj.Lexpad. It replaces the notepadpp-linux package.
+  * Settings move from ~/.notepadpp-linux to ~/.lexpad the first time it
+    starts.
+
+ -- Lexpad <noreply@localhost>  Sun, 06 Dec 2026 12:00:00 +0000
+
 notepadpp-linux (0.17.0+npp8.9.9.1) noble; urgency=low
 
   * Renamed NotepadPP_Linux. Notepad++ is a trademark of Don Ho, and this

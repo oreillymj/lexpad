@@ -1,13 +1,13 @@
 #!/bin/bash
-# NotepadPP_Linux: build wrapper around linux/Makefile.
+# Lexpad: build wrapper around linux/Makefile.
 #
 #   linux/build.sh [options] [command] [args]
 #
 # Commands:
-#   (none)             the editor and its data (build/notepadpp-linux), plus the plugins if enabled
+#   (none)             the editor and its data (build/lexpad), plus the plugins if enabled
 #   editor             the editor and its data only
 #   plugins            the bundled plugins only (build/plugins)
-#   deb                the .deb (build/notepadpp-linux_<version>_<arch>.deb)
+#   deb                the .deb (build/lexpad_<version>_<arch>.deb)
 #   rpm [DISTS]        RPMs built in containers (docker or podman), e.g.
 #                      linux/build.sh rpm "fedora:latest rockylinux/rockylinux:9"
 #   run [FILE...]      build, then start the editor from the build directory
@@ -78,7 +78,7 @@ case "$cmd" in
 	plugins)    "${MAKE[@]}" plugins ;;
 	deb)        "${MAKE[@]}" deb ;;
 	rpm)        if [ $# -gt 0 ]; then "${MAKE[@]}" rpm DISTS="$*"; else "${MAKE[@]}" rpm; fi ;;
-	run)        "${MAKE[@]}" all && exec ./build/notepadpp-linux -multiInst "$@" ;;
+	run)        "${MAKE[@]}" all && exec ./build/lexpad -multiInst "$@" ;;
 	clean)      make clean ;;
 	deps)       check_deps ;;
 	version)    make -s version ;;

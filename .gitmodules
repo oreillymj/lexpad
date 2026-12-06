@@ -1,4 +1,4 @@
 [submodule "linux/plugins"]
 	path = linux/plugins
-	url = ../notepad-plus-plus-linux-plugins.git
+	url = ../lexpad-plugins.git
 	branch = main

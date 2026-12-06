@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs Notepad++'s own Function List unit tests (PowerEditor/Test/FunctionList in the
-# notepad-plus-plus repository) against src/funclist.cpp's parser.
-# usage: tests/funclist/run.sh [notepad-plus-plus checkout] [functionList dir]
+# lexpad repository) against src/funclist.cpp's parser.
+# usage: tests/funclist/run.sh [lexpad checkout] [functionList dir]
 #        (default: the checkout this linux/ folder is in)
 # Each <lang>/unitTest (and <lang>/<case>/unitTest) is parsed with <lang>.xml and the result
 # compared with unitTest.expected.result, as Notepad++'s unitTest.ps1 does.

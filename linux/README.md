@@ -1,4 +1,4 @@
-# NotepadPP_Linux
+# Lexpad
 
 A native Linux editor derived from this repository's source code, that of the
 [upstream editor](https://github.com/notepad-plus-plus/notepad-plus-plus) (this project is not affiliated with or endorsed by its authors).
@@ -20,7 +20,7 @@ and `lexilla/lexers/LexUser.cxx`.
 ## Features
 
 - Tabs (reorderable, middle-click close, context menu), session restore, recent files,
-  restore closed file (Ctrl+Shift+T), single instance (`notepadpp-linux file` opens a tab in the
+  restore closed file (Ctrl+Shift+T), single instance (`lexpad file` opens a tab in the
   running window; `-multiInst` for a separate one; `-nosession`; `-openSession FILE`),
   File › Load/Save Session (the upstream editor's session files)
 - Syntax highlighting for ~90 languages, auto-detection by extension / shebang, Language menu
@@ -43,7 +43,7 @@ and `lexilla/lexers/LexUser.cxx`.
 - Macros (record Ctrl+Shift+R, play Ctrl+Shift+P, run N times / to end of file)
 - Auto-completion (word + API) and function call tips, auto-indent
 - Run… (F5) with `$(FULL_CURRENT_PATH)`-style variables, open containing folder / terminal
-- Printing (and `notepadpp-linux --export-pdf out.pdf file`), external-change detection,
+- Printing (and `lexpad --export-pdf out.pdf file`), external-change detection,
   "save as administrator" via pkexec for protected files
 
 Not ported: Plugins Admin (Windows plugin DLLs can't run; see Plugins below), Document Map,
@@ -53,7 +53,7 @@ edited as XML), Shortcut Mapper and spell-check.
 ## Plugins
 
 Upstream editor's ([GitHub](https://github.com/notepad-plus-plus/notepad-plus-plus)) plugins are rebuilt from their own sources as Linux shared objects, in a separate
-repository: [notepad-plus-plus-linux-plugins](plugins), the `linux/plugins` submodule
+repository: [lexpad-plugins](plugins), the `linux/plugins` submodule
 (ComparePlus, EditorConfig, FileTools, FingerText, HTML Tag, IndentByFold, JsonTools,
 JSON Viewer, MultiClipboard, NppExport, TextFX2, XML Tools, YAML Tools). Its README explains
 how the ports work.
@@ -64,10 +64,10 @@ the messages a Linux plugin uses instead of the Win32 menu API (`NPPM_LINUX_*`).
 implements the `NPPM_*` messages and the few Win32 calls plugins use (`MessageBox`,
 `ShellExecute`, `MultiByteToWideChar`...).
 
-Plugins are loaded from `~/.notepadpp-linux/plugins/<Name>/<Name>.so`,
-`~/.local/share/notepadpp-linux/plugins/<Name>/<Name>.so` (a user copy overrides the packaged
-one) and `/usr/lib/notepadpp-linux/plugins/<Name>/<Name>.so`. Plugins › Installed Plugins...
-lists what was loaded; `NPP_DEBUG=1 notepadpp-linux` also prints the plugins and their commands.
+Plugins are loaded from `~/.lexpad/plugins/<Name>/<Name>.so`,
+`~/.local/share/lexpad/plugins/<Name>/<Name>.so` (a user copy overrides the packaged
+one) and `/usr/lib/lexpad/plugins/<Name>/<Name>.so`. Plugins › Installed Plugins...
+lists what was loaded; `NPP_DEBUG=1 lexpad` also prints the plugins and their commands.
 
 ## Build
 
@@ -76,8 +76,8 @@ Everything is built in `linux/build/`. `linux/build.sh` wraps the Makefile
 
 ```sh
 linux/build.sh deps          # which build packages are missing (Debian/Ubuntu)
-linux/build.sh               # the editor and its data -> linux/build/notepadpp-linux (+ plugins, see below)
-linux/build.sh deb           # -> linux/build/notepadpp-linux_<version>_amd64.deb
+linux/build.sh               # the editor and its data -> linux/build/lexpad (+ plugins, see below)
+linux/build.sh deb           # -> linux/build/lexpad_<version>_amd64.deb
 linux/build.sh run           # build and start it
 ```
 
@@ -110,7 +110,7 @@ inside).
 ### Version
 
 The package version is the port's version plus the upstream editor's version it is built from, read from
-`PowerEditor/src/resource.h`: e.g. `0.17.0+npp8.9.9.1`. `linux/build.sh version` prints it.
+`PowerEditor/src/resource.h`: e.g. `0.18.0+npp8.9.9.1`. `linux/build.sh version` prints it.
 
 ### GitHub Actions
 
@@ -118,11 +118,12 @@ The package version is the port's version plus the upstream editor's version it 
 - `Linux_packages` (`.github/workflows/linux_packages.yml`): on the `linux-port` branch, the
   all-in-one `.deb` (built on Ubuntu 24.04) and RPMs for Fedora, Rocky Linux 9 and 10, kept as
   the run's artifacts. It installs the `.deb` and checks every plugin loads. Pushing a tag
-  `linux-v<version>` (e.g. `linux-v0.17.0`) also publishes them as a GitHub release.
+  `linux-v<version>` (e.g. `linux-v0.18.0`) also publishes them as a GitHub release.
 - The plugins repository builds its commits into the editor from this branch the same way.
 
-Everything the editor keeps is in one folder, `~/.notepadpp-linux/` (the `NPP_HOME` environment
+Everything the editor keeps is in one folder, `~/.lexpad/` (the `NPP_HOME` environment
 variable points it elsewhere): `config.ini`, `session.ini`, `docking.ini` and user themes, with
 `tempfiles/` (unsaved tabs), `plugins/config/` (plugin settings), `userDefineLangs/` (User Defined
-Languages) and `cache/` (downloaded Kubernetes schemas). An older version's `~/.config/notepadpp-linux`,
-`~/.notepad++/tempfiles` and `~/.cache/notepad++/yaml-tools` are moved there on the first start.
+Languages) and `cache/` (downloaded Kubernetes schemas). Version 0.17's `~/.notepadpp-linux/` (and an older version's
+`~/.config/notepadpp-linux`, `~/.notepad++/tempfiles` and `~/.cache/notepad++/yaml-tools`) are
+moved there on the first start.

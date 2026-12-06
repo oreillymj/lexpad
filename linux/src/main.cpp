@@ -1,4 +1,4 @@
-// NotepadPP_Linux - main window, documents, menus, settings and session
+// Lexpad - main window, documents, menus, settings and session
 #include "app.h"
 #include "menuCmdID.h"   // Notepad++ IDM_* ids (sdk/include)
 #include <algorithm>
@@ -2011,7 +2011,7 @@ static void cmd_prefs()
 		GtkWidget* f = frameAt("Multi-Instance Settings", 0, 0);
 		radiosIn(f, {"Default (mono-instance)", "Always in multi-instance mode", "Open session in a new instance"},
 		         st.multiInst, 0, miR);
-		noteIn(f, "* The modification of this setting needs to restart NotepadPP_Linux", 3);
+		noteIn(f, "* The modification of this setting needs to restart Lexpad", 3);
 		f = frameAt("Customize Insert Date Time", 0, 1);
 		dtRev = checkIn(f, "Reverse default date time order (short & long formats)", st.dtReverse, 0);
 		GtkWidget* l = gtk_label_new("Custom format:");
@@ -2278,7 +2278,7 @@ static void cmd_about()
 {
 	GtkWidget* d = gtk_about_dialog_new();
 	gtk_window_set_transient_for(GTK_WINDOW(d), GTK_WINDOW(app.win));
-	gtk_about_dialog_set_program_name(GTK_ABOUT_DIALOG(d), "NotepadPP_Linux");
+	gtk_about_dialog_set_program_name(GTK_ABOUT_DIALOG(d), "Lexpad");
 	gtk_about_dialog_set_version(GTK_ABOUT_DIALOG(d), APP_VERSION);
 	gtk_about_dialog_set_comments(GTK_ABOUT_DIALOG(d),
 		"A native GTK 3 source code editor derived from the Notepad++ source code.\n"
@@ -2286,7 +2286,7 @@ static void cmd_about()
 		"Notepad++ is a trademark of Don Ho. This project is not affiliated\nwith or endorsed by the Notepad++ project.");
 	gtk_about_dialog_set_copyright(GTK_ABOUT_DIALOG(d), "Notepad++ \xC2\xA9 Don Ho and contributors\nScintilla & Lexilla \xC2\xA9 Neil Hodgson");
 	gtk_about_dialog_set_license_type(GTK_ABOUT_DIALOG(d), GTK_LICENSE_GPL_3_0);
-	gtk_about_dialog_set_website(GTK_ABOUT_DIALOG(d), "https://github.com/oreillymj/notepad-plus-plus/tree/linux-port");
+	gtk_about_dialog_set_website(GTK_ABOUT_DIALOG(d), "https://github.com/oreillymj/lexpad/tree/linux-port");
 	if (GdkPixbuf* pb = icon_pix("app.png", 128)) gtk_about_dialog_set_logo(GTK_ABOUT_DIALOG(d), pb);
 	gtk_dialog_run(GTK_DIALOG(d));
 	gtk_widget_destroy(d);
@@ -3068,7 +3068,7 @@ static GtkWidget* build_menus()
 	app.pluginsMenu = submenu(bar, "_Plugins");   // filled by plugins_load()
 
 	m = submenu(bar, "_?");
-	item(m, "_About NotepadPP_Linux", cmd_about, "F1");
+	item(m, "_About Lexpad", cmd_about, "F1");
 
 	rebuild_recent_menu();
 	rebuild_theme_menu();
@@ -3116,7 +3116,7 @@ static GtkWidget* build_toolbar()
 // ================================================================ session
 // session.ini lists every tab in order (main view, then the sub view) and the current tabs.
 // With the session snapshot on (Preferences > Backup, as Notepad++), the unsaved text of new
-// documents and modified files is kept in ~/.notepadpp-linux/tempfiles and restored next time.
+// documents and modified files is kept in ~/.lexpad/tempfiles and restored next time.
 std::string backup_dir()
 {
 	return app_home() + "/tempfiles";
@@ -3337,7 +3337,7 @@ static gboolean on_delete(GtkWidget*, GdkEvent*, gpointer)
 	plugins_notify(PEv::BeforeShutdown, nullptr);
 	// Remember the session before closing anything
 	if (session_on()) save_session();
-	// with the session snapshot on, unsaved tabs are kept (in ~/.notepadpp-linux/tempfiles), not asked about
+	// with the session snapshot on, unsaved tabs are kept (in ~/.lexpad/tempfiles), not asked about
 	for (Doc* d : snapshot_on() ? std::vector<Doc*>() : all_docs()) {
 		if (!doc_modified(d)) continue;
 		switch_to(d);
@@ -3618,7 +3618,7 @@ static void build_window()
 	apply_theme_all();
 }
 
-// Everything the editor keeps lives in one folder, ~/.notepadpp-linux (NPP_HOME overrides it):
+// Everything the editor keeps lives in one folder, ~/.lexpad (NPP_HOME overrides it):
 //   config.ini, session.ini, docking.ini, stylers.xml, themes/   settings
 //   tempfiles/        unsaved tabs (session snapshot)
 //   plugins/config/   plugin settings (NPPM_GETPLUGINSCONFIGDIR)
@@ -3630,13 +3630,57 @@ std::string app_home()
 	return env && *env ? std::string(env) : std::string(g_get_home_dir()) + "/." APP_PKG;
 }
 
-// moves an older version's folders (~/.config/notepadpp-linux, ~/.notepad++/tempfiles and
-// ~/.cache/notepad++/yaml-tools) into the one folder, once
+// replaces "from" with "to" in a settings file (the files name other files by their full path)
+static void replace_in_file(const std::string& p, const std::string& from, const std::string& to)
+{
+	gchar* buf = nullptr;
+	gsize len = 0;
+	if (!g_file_get_contents(p.c_str(), &buf, &len, nullptr)) return;
+	std::string s(buf, len);
+	g_free(buf);
+	bool changed = false;
+	for (size_t i = s.find(from); i != std::string::npos; i = s.find(from, i + to.size())) {
+		s.replace(i, from.size(), to);
+		changed = true;
+	}
+	if (changed) g_file_set_contents(p.c_str(), s.data(), (gssize)s.size(), nullptr);
+}
+
+// 0.17 kept everything in ~/.notepadpp-linux (the editor was called NotepadPP_Linux then):
+// moves it to ~/.lexpad, once, and fixes the paths in the settings and plugin settings
+static bool migrate_notepadpp_linux_home(const std::string& base)
+{
+	const char* env = g_getenv("NPP_HOME");
+	if (env && *env) return false;
+	std::string old = std::string(g_get_home_dir()) + "/.notepadpp-linux";
+	if (!g_file_test(old.c_str(), G_FILE_TEST_IS_DIR)) return false;
+	if (rename(old.c_str(), base.c_str()) != 0) {
+		g_printerr("cannot move %s to %s: %s\n", old.c_str(), base.c_str(), g_strerror(errno));
+		return false;
+	}
+	for (const std::string& dir : {base, base + "/plugins/config"}) {
+		GDir* d = g_dir_open(dir.c_str(), 0, nullptr);
+		if (!d) continue;
+		while (const char* name = g_dir_read_name(d)) {
+			std::string p = dir + "/" + name;
+			struct stat st;
+			if (stat(p.c_str(), &st) == 0 && S_ISREG(st.st_mode) && st.st_size < (1 << 20))
+				replace_in_file(p, old + "/", base + "/");
+		}
+		g_dir_close(d);
+	}
+	g_printerr("settings moved from %s to %s\n", old.c_str(), base.c_str());
+	return true;
+}
+
+// moves an older version's folders (~/.notepadpp-linux, ~/.config/notepadpp-linux,
+// ~/.notepad++/tempfiles and ~/.cache/notepad++/yaml-tools) into the one folder, once
 static void migrate_old_settings()
 {
 	std::string base = app.cfgDir;
 	if (g_file_test(base.c_str(), G_FILE_TEST_EXISTS)) return;
-	std::string oldCfg = std::string(g_get_user_config_dir()) + "/" APP_PKG;
+	if (migrate_notepadpp_linux_home(base)) return;
+	std::string oldCfg = std::string(g_get_user_config_dir()) + "/notepadpp-linux";
 	std::string oldTempParent = std::string(g_get_home_dir()) + "/.notepad++";
 	std::string oldTemp = oldTempParent + "/tempfiles";
 	std::string oldCacheParent = std::string(g_get_user_cache_dir()) + "/notepad++";
@@ -3767,7 +3811,7 @@ static void drop_useless_gtk_modules()
 int main(int argc, char** argv)
 {
 	drop_useless_gtk_modules();
-	// hidden helper: notepadpp-linux --export-pdf out.pdf in.txt
+	// hidden helper: lexpad --export-pdf out.pdf in.txt
 	if (argc == 4 && !strcmp(argv[1], "--export-pdf")) {
 		gtk_init(&argc, &argv);
 		init_data();
@@ -3781,11 +3825,11 @@ int main(int argc, char** argv)
 		return 0;
 	}
 	if (argc == 2 && (!strcmp(argv[1], "--version") || !strcmp(argv[1], "-v"))) {
-		printf("NotepadPP_Linux %s\n", APP_VERSION);
+		printf("Lexpad %s\n", APP_VERSION);
 		return 0;
 	}
 	if (argc == 2 && (!strcmp(argv[1], "--help") || !strcmp(argv[1], "-h"))) {
-		printf("Usage: notepadpp-linux [-multiInst] [-nosession] [-openSession SESSIONFILE] [FILE...]\n");
+		printf("Usage: lexpad [-multiInst] [-nosession] [-openSession SESSIONFILE] [FILE...]\n");
 		return 0;
 	}
 	bool multi = false;

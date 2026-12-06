@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: NotepadPP_Linux (derived from Notepad++)
-Source: https://github.com/oreillymj/notepad-plus-plus/tree/linux-port
+Upstream-Name: Lexpad (derived from Notepad++)
+Source: https://github.com/oreillymj/lexpad/tree/linux-port
 
 Files: *
 Copyright: Don Ho and the Notepad++ contributors
@@ -30,7 +30,7 @@ License: HPND
  TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE
  OR PERFORMANCE OF THIS SOFTWARE.
 
-Files: usr/share/notepadpp-linux/functionList/*
+Files: usr/share/lexpad/functionList/*
 Copyright: Don Ho and Notepad++ contributors
 Source: https://github.com/notepad-plus-plus/notepad-plus-plus
 License: GPL-3+

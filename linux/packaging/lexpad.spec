@@ -1,19 +1,22 @@
 # RPM spec for Fedora / Rocky Linux / RHEL. Built by tools/build-rpm.sh, which passes
-#   --define "pkgver 0.17.0" --define "upstreamver 8.9.9.1"
-%{!?pkgver: %global pkgver 0.17.0}
+#   --define "pkgver 0.18.0" --define "upstreamver 8.9.9.1"
+%{!?pkgver: %global pkgver 0.18.0}
 %{!?upstreamver: %global upstreamver 8.9.9.1}
 # --without plugins: the editor alone, without the bundled plugins
 %bcond_without plugins
 # one package, no separate -debuginfo / -debugsource
 %global debug_package %{nil}
 
-Name:           notepadpp-linux
+Name:           lexpad
 Version:        %{pkgver}
 Release:        1.npp%{upstreamver}%{?dist}
-Summary:        NotepadPP_Linux source code editor - native GTK 3
+Summary:        Lexpad source code editor - native GTK 3
 License:        GPL-3.0-or-later AND HPND AND GPL-2.0-or-later AND MIT AND BSD-2-Clause AND BSL-1.0
-URL:            https://github.com/oreillymj/notepad-plus-plus/tree/linux-port
+URL:            https://github.com/oreillymj/lexpad/tree/linux-port
 Source0:        %{name}-%{version}.tar.gz
+# the package was called notepadpp-linux up to 0.17.0
+Obsoletes:      notepadpp-linux < 0.18.0
+Provides:       notepadpp-linux = %{version}-%{release}
 
 BuildRequires:  gcc-c++
 BuildRequires:  make
@@ -61,7 +64,7 @@ session restore.
 %endif
 cd linux
 # build/data (themes, languages, icons) is prepared before packaging, so ImageMagick isn't needed here
-%make_build build/notepadpp-linux VERSION=%{version}+npp%{upstreamver} CXXFLAGS="%{optflags}" LDFLAGS="%{build_ldflags}"
+%make_build build/lexpad VERSION=%{version}+npp%{upstreamver} CXXFLAGS="%{optflags}" LDFLAGS="%{build_ldflags}"
 %if %{with plugins}
 NPP_LINUX=$PWD NPP_BUILD=$PWD/build bash plugins/build-all.sh
 %endif
@@ -69,7 +72,7 @@ NPP_LINUX=$PWD NPP_BUILD=$PWD/build bash plugins/build-all.sh
 %install
 cd linux
 %make_install PREFIX=%{_prefix} VERSION=%{version}+npp%{upstreamver} PLUGINS=%{?with_plugins:1}%{!?with_plugins:0}
-desktop-file-validate %{buildroot}%{_datadir}/applications/org.notepadpp_linux.Editor.desktop
+desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.oreillymj.Lexpad.desktop
 
 %files
 %license linux/packaging/copyright
@@ -77,14 +80,18 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/org.notepadpp_linux.E
 %license linux/plugins/copyright
 %endif
 %doc linux/README.md
-%{_bindir}/notepadpp-linux
+%{_bindir}/lexpad
 %{_datadir}/%{name}/
-%{_datadir}/applications/org.notepadpp_linux.Editor.desktop
-%{_datadir}/metainfo/org.notepadpp_linux.Editor.metainfo.xml
+%{_datadir}/applications/io.github.oreillymj.Lexpad.desktop
+%{_datadir}/metainfo/io.github.oreillymj.Lexpad.metainfo.xml
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 %{_prefix}/lib/%{name}/
 
 %changelog
+* Sun Dec 06 2026 Lexpad <noreply@localhost> - 0.18.0-1.npp8.9.9.1
+- Renamed Lexpad (package, command and app id lexpad / io.github.oreillymj.Lexpad); replaces notepadpp-linux
+- Settings move from ~/.notepadpp-linux to ~/.lexpad the first time it starts
+
 * Sat Dec 05 2026 NotepadPP_Linux <noreply@localhost> - 0.17.0-1.npp8.9.9.1
 - Renamed NotepadPP_Linux: Notepad++ is a trademark of Don Ho, and this project is not affiliated with it
 - The command is now notepadpp-linux (the notepad++ and npp commands are gone)

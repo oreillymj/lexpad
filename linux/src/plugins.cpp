@@ -701,7 +701,7 @@ static LRESULT npp_message(UINT m, WPARAM w, LPARAM l)
 	case NPPM_GETNPPDIRECTORY: case NPPM_GETNPPFULLFILEPATH: {
 		char exe[4096];
 		ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
-		std::string p = n > 0 ? std::string(exe, (size_t)n) : "/usr/bin/notepadpp-linux";
+		std::string p = n > 0 ? std::string(exe, (size_t)n) : "/usr/bin/lexpad";
 		if (m == NPPM_GETNPPDIRECTORY) { gchar* dn = g_path_get_dirname(p.c_str()); p = dn; g_free(dn); }
 		return put_str(w, l, p);
 	}
@@ -1507,7 +1507,7 @@ void plugins_load(GtkWidget* menu)
 bool plugins_active() { return !g_plugins.empty(); }
 
 // Run a plugin menu command given as "Plugin name/Item label" (labels without '&'), e.g. for testing:
-// NPP_RUN_PLUGIN_CMD="Indent By Fold/Reindent File" notepadpp-linux file.cpp
+// NPP_RUN_PLUGIN_CMD="Indent By Fold/Reindent File" lexpad file.cpp
 bool plugins_run_by_name(const std::string& spec)
 {
 	auto strip = [](std::string s) {

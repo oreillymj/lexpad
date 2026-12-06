@@ -1,6 +1,6 @@
 name: Linux_build
 
-# NotepadPP_Linux (linux/): the GTK 3 editor alone, without the plugins submodule.
+# Lexpad (linux/): the GTK 3 editor alone, without the plugins submodule.
 # The Windows build is CI_build.yml; nothing in linux/ is part of it.
 on:
   push:
@@ -45,14 +45,14 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends build-essential pkg-config libgtk-3-dev imagemagick
 
-    - name: Build NotepadPP_Linux and its .deb
+    - name: Build Lexpad and its .deb
       run: linux/build.sh --no-plugins deb
 
     - name: Check the binary runs
-      run: linux/build/notepadpp-linux --version
+      run: linux/build/lexpad --version
 
     - name: Archive the .deb
       uses: actions/upload-artifact@v7
       with:
-        name: notepadpp-linux-deb
+        name: lexpad-deb
         path: linux/build/*.deb

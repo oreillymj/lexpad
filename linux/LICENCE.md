@@ -1,13 +1,13 @@
 # Licences and attribution
 
-NotepadPP_Linux is a GTK 3 front end for Notepad++'s editing core. It is built from this
+Lexpad is a GTK 3 front end for Notepad++'s editing core. It is built from this
 repository's Notepad++ sources and is distributed, like Notepad++, under the
 **GNU General Public License, version 3 or later**: see [`LICENSE`](../LICENSE) at the root of
 the repository.
 
 ## Notepad++
 
-Notepad++ is a trademark of Don Ho. NotepadPP_Linux is not affiliated with or endorsed by the
+Notepad++ is a trademark of Don Ho. Lexpad is not affiliated with or endorsed by the
 Notepad++ project and uses neither its name nor its logo for itself.
 
 
@@ -43,7 +43,7 @@ License, version 3 or later.
 ## Plugins
 
 The packages built with `--with-plugins` include 13 Notepad++ plugins ported to Linux, from the
-[notepad-plus-plus-linux-plugins](https://github.com/oreillymj/notepad-plus-plus-linux-plugins)
+[lexpad-plugins](https://github.com/oreillymj/lexpad-plugins)
 repository (the `linux/plugins` submodule). Each keeps its own authors and licence:
 
 | Plugin | Authors | Licence |
@@ -62,6 +62,6 @@ repository (the `linux/plugins` submodule). Each keeps its own authors and licen
 | XML Tools | Nicolas Crittin and contributors | GPL-3.0-or-later |
 | YAML Tools | Written for this port, with the JsonTools engine | Apache-2.0 |
 
-The plugins repository's [LICENCE.md](https://github.com/oreillymj/notepad-plus-plus-linux-plugins/blob/main/LICENCE.md)
+The plugins repository's [LICENCE.md](https://github.com/oreillymj/lexpad-plugins/blob/main/LICENCE.md)
 also lists the libraries built into them. Installed packages carry every notice in
-`/usr/share/doc/notepadpp-linux/copyright`.
+`/usr/share/doc/lexpad/copyright`.

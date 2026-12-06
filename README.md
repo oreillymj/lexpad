@@ -1,4 +1,4 @@
-# NotepadPP_Linux
+# Lexpad
 
 > **Disclaimer: this project is not endorsed, supported or maintained in any way by the original
 > developers of the [upstream editor](https://github.com/notepad-plus-plus/notepad-plus-plus).
@@ -12,9 +12,9 @@ this repository. It runs on Wayland and X11.
 This is the `linux-port` branch of a fork of the [upstream repository](https://github.com/notepad-plus-plus/notepad-plus-plus). The upstream
 README (Windows) is in [README_Windows.md](README_Windows.md). The Windows build is unaffected.
 
-**Download:** [latest release](https://github.com/oreillymj/notepad-plus-plus/releases/latest):
+**Download:** [latest release](https://github.com/oreillymj/lexpad/releases/latest):
 a `.deb` for Ubuntu 24.04+ / Debian 13, and RPMs for Fedora and Rocky Linux / RHEL / AlmaLinux 9
-and 10. The command is `notepadpp-linux`.
+and 10. The command is `lexpad`.
 
 ## What's included
 
@@ -24,7 +24,7 @@ and 10. The command is `notepadpp-linux`.
   line operations, macros, auto-completion and call tips, Run…, printing and PDF export.
   [linux/README.md](linux/README.md) has the full feature list and what isn't ported yet.
 - **13 plugins**, rebuilt from the sources of the upstream editor's plugins as native Linux plugins,
-  in the [plugins repository](https://github.com/oreillymj/notepad-plus-plus-linux-plugins)
+  in the [plugins repository](https://github.com/oreillymj/lexpad-plugins)
   (the `linux/plugins` submodule). The packages include them all:
 
   | Plugin | What it does |
@@ -49,8 +49,8 @@ and 10. The command is `notepadpp-linux`.
 ## Building
 
 ```sh
-git clone -b linux-port --recurse-submodules https://github.com/oreillymj/notepad-plus-plus.git
-cd notepad-plus-plus
+git clone -b linux-port --recurse-submodules https://github.com/oreillymj/lexpad.git
+cd lexpad
 linux/build.sh deps                  # lists missing build packages
 linux/build.sh --with-plugins deb    # the editor and plugins in one .deb
 linux/build.sh rpm                   # RPMs, built in Fedora/Rocky containers

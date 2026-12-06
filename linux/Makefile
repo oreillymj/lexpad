@@ -1,11 +1,11 @@
-# NotepadPP_Linux (GTK 3), built from the notepad-plus-plus repository this folder is in:
+# Lexpad (GTK 3), built from the repository this folder is in:
 # its scintilla/, lexilla/ and PowerEditor data, with a GTK front end (src/).
 #
-#   make              the editor and its data (build/notepadpp-linux, run it from there), and the plugins
+#   make              the editor and its data (build/lexpad, run it from there), and the plugins
 #                     when they are enabled (see PLUGINS)
 #   make editor       the editor and its data only
 #   make plugins      the bundled plugins (the plugins/ submodule) into build/plugins
-#   make deb          build/notepadpp-linux_<version>_<arch>.deb
+#   make deb          build/lexpad_<version>_<arch>.deb
 #   make rpm          RPMs built in containers of each distro (DISTS="fedora:latest ...")
 #   make install      install into $(DESTDIR)$(PREFIX)
 #
@@ -16,11 +16,11 @@
 NPP      := ..
 SCI      := $(NPP)/scintilla
 LEX      := $(NPP)/lexilla
-PORT_VERSION := 0.17.0
+PORT_VERSION := 0.18.0
 NPP_VERSION  := $(shell sed -n 's/^\#define VERSION_PRODUCT_VALUE L"\([0-9.]*\).*/\1/p' $(NPP)/PowerEditor/src/resource.h 2>/dev/null)
 VERSION  ?= $(PORT_VERSION)+npp$(NPP_VERSION)
 PREFIX   ?= /usr
-PKG      := notepadpp-linux
+PKG      := lexpad
 PLUGINS  ?= $(if $(wildcard plugins/build-all.sh),1,0)
 
 CC       ?= gcc
@@ -49,9 +49,9 @@ LEX_FLAGS = -fPIC -DNDEBUG -I$(LEX)/include -I$(SCI)/include -I$(LEX)/lexlib -st
 
 all: editor $(if $(filter 1,$(PLUGINS)),plugins)
 
-editor: build/notepadpp-linux data
+editor: build/lexpad data
 
-build/notepadpp-linux: $(OBJS) $(LEX_LIB) $(SCI_LIB) src/plugin-exports.list
+build/lexpad: $(OBJS) $(LEX_LIB) $(SCI_LIB) src/plugin-exports.list
 	$(CXX) $(LDFLAGS) -Wl,--dynamic-list=src/plugin-exports.list -o $@ $(OBJS) $(LEX_LIB) $(SCI_LIB) $(GTK_LIBS) -lpthread
 
 plugins:
@@ -100,7 +100,7 @@ rpm: data
 	PLUGINS=$(PLUGINS) sh tools/build-rpm.sh "$(VERSION)" $(DISTS)
 
 install: all
-	install -Dm755 build/notepadpp-linux $(DESTDIR)$(PREFIX)/bin/notepadpp-linux
+	install -Dm755 build/lexpad $(DESTDIR)$(PREFIX)/bin/lexpad
 	install -d $(DESTDIR)$(PREFIX)/share/$(PKG)/icons
 	cp -r build/data/langs.xml build/data/stylers.xml build/data/themes build/data/APIs build/data/functionList $(DESTDIR)$(PREFIX)/share/$(PKG)/
 	cp -r build/data/icons/toolbar build/data/icons/toolbar-dark build/data/icons/tabbar build/data/icons/app.png \
@@ -110,15 +110,15 @@ install: all
 	done
 	find $(DESTDIR)$(PREFIX)/share/$(PKG) -type f -exec chmod 644 {} +
 	find $(DESTDIR)$(PREFIX)/share/$(PKG) -type d -exec chmod 755 {} +
-	install -Dm644 packaging/org.notepadpp_linux.Editor.desktop $(DESTDIR)$(PREFIX)/share/applications/org.notepadpp_linux.Editor.desktop
-	install -Dm644 packaging/org.notepadpp_linux.Editor.metainfo.xml $(DESTDIR)$(PREFIX)/share/metainfo/org.notepadpp_linux.Editor.metainfo.xml
+	install -Dm644 packaging/io.github.oreillymj.Lexpad.desktop $(DESTDIR)$(PREFIX)/share/applications/io.github.oreillymj.Lexpad.desktop
+	install -Dm644 packaging/io.github.oreillymj.Lexpad.metainfo.xml $(DESTDIR)$(PREFIX)/share/metainfo/io.github.oreillymj.Lexpad.metainfo.xml
 	install -d $(DESTDIR)$(PREFIX)/lib/$(PKG)/plugins
 	if [ "$(PLUGINS)" = 1 ]; then for d in build/plugins/*/; do [ -f "$$d$$(basename $$d).so" ] || continue; n=$$(basename $$d); \
 		install -d $(DESTDIR)$(PREFIX)/lib/$(PKG)/plugins/$$n; \
 		for f in $$d*; do install -m644 $$f $(DESTDIR)$(PREFIX)/lib/$(PKG)/plugins/$$n/; done; done; fi
 
 run: all
-	./build/notepadpp-linux -multiInst
+	./build/lexpad -multiInst
 
 version:
 	@echo $(VERSION)

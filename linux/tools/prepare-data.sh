@@ -41,7 +41,7 @@ for n in saved unsaved readonly; do
 	convert "$f[$(frame "$f" 16)]" "$OUT/icons/tabbar/$n.png"
 done
 
-# the port's own application icon (packaging/icons, rendered from notepadpp-linux.svg)
+# the port's own application icon (packaging/icons, rendered from lexpad.svg)
 APPICONS="$(dirname "$0")/../packaging/icons"
 cp "$APPICONS/256.png" "$OUT/icons/app.png"
 for s in 16 32 48 64 128 256; do

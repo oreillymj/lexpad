@@ -1,4 +1,4 @@
-// NotepadPP_Linux (GTK3 port built on Notepad++'s Scintilla/Lexilla)
+// Lexpad (GTK3 port built on Notepad++'s Scintilla/Lexilla)
 // This program is free software; you can redistribute it and/or modify it under the
 // terms of the GNU General Public License as published by the Free Software Foundation;
 // either version 3 of the License, or (at your option) any later version.
@@ -23,9 +23,9 @@
 #include "ScintillaWidget.h"
 #include "SciLexer.h"
 
-#define APP_NAME      "NotepadPP_Linux"
-#define APP_PKG       "notepadpp-linux"
-#define APP_ID        "org.notepadpp_linux.Editor"
+#define APP_NAME      "Lexpad"
+#define APP_PKG       "lexpad"
+#define APP_ID        "io.github.oreillymj.Lexpad"
 #ifndef APP_VERSION
 #define APP_VERSION   "0.1.0"
 #endif
@@ -93,7 +93,7 @@ struct UdlDef {
 	int uid = 0;              // userDefine.udlName: tells LexUser's per-language caches apart
 };
 // udl.cpp
-std::string udl_dir();                             // ~/.notepadpp-linux/userDefineLangs
+std::string udl_dir();                             // ~/.lexpad/userDefineLangs
 bool is_udl(const std::string& lang);
 const UdlDef* udl_find(const std::string& lang);   // by "udl:<name>"
 bool udl_parse_file(const std::string& path, std::vector<UdlDef>& out, std::string* err);
@@ -128,7 +128,7 @@ struct Doc {
 	int bufId = 0;         // Notepad++ BufferID given to plugins (small int: some plugins truncate it)
 	int tabColor = 0;      // Apply Colour to Tab: 0 none, 1-5 (saved in the session)
 	bool large = false;    // over Preferences > Performance's large file size (restricted features)
-	// session snapshot: the backup of this tab's unsaved text (~/.notepadpp-linux/tempfiles), and
+	// session snapshot: the backup of this tab's unsaved text (~/.lexpad/tempfiles), and
 	// whether the text changed since it was written
 	std::string backupPath;
 	bool backupDirty = true;
@@ -200,8 +200,8 @@ struct Settings {
 	bool clickableLinks = true;      // URLs underlined; double-click opens them
 };
 
-std::string app_home();              // ~/.notepadpp-linux (NPP_HOME overrides): all settings, tempfiles, plugin config, UDLs
-std::string backup_dir();            // ~/.notepadpp-linux/tempfiles
+std::string app_home();              // ~/.lexpad (NPP_HOME overrides): all settings, tempfiles, plugin config, UDLs
+std::string backup_dir();            // ~/.lexpad/tempfiles
 void remove_backup(Doc* d);          // the tab was saved or closed: its backup is no longer needed
 
 // the indentation for a language (Preferences > Indentation)

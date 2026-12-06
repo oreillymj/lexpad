@@ -1,10 +1,10 @@
 #!/bin/sh
-# Builds build/notepadpp-linux_<version>_<arch>.deb from build/notepadpp-linux and build/data
+# Builds build/lexpad_<version>_<arch>.deb from build/lexpad and build/data
 # usage: build-deb.sh <version> [plugins: 1 to bundle build/plugins (default), 0 without]
 set -e
 VER="$1"
 WITH_PLUGINS="${2:-1}"
-PKG=notepadpp-linux
+PKG=lexpad
 ARCH=$(dpkg --print-architecture)
 STAGE="build/deb/${PKG}_${VER}_${ARCH}"
 
@@ -12,10 +12,10 @@ rm -rf build/deb
 mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/share/$PKG" "$STAGE/usr/share/applications" \
          "$STAGE/usr/share/doc/$PKG" "$STAGE/usr/share/metainfo"
 
-install -m 755 build/notepadpp-linux "$STAGE/usr/bin/notepadpp-linux"
-strip --strip-unneeded "$STAGE/usr/bin/notepadpp-linux"
+install -m 755 build/lexpad "$STAGE/usr/bin/lexpad"
+strip --strip-unneeded "$STAGE/usr/bin/lexpad"
 
-# bundled plugins: usr/lib/notepadpp-linux/plugins/<Name>/<Name>.so
+# bundled plugins: usr/lib/lexpad/plugins/<Name>/<Name>.so
 for d in build/plugins/*/; do
 	[ "$WITH_PLUGINS" = 1 ] && [ -d "$d" ] || continue
 	n=$(basename "$d")
@@ -36,8 +36,8 @@ done
 find "$STAGE/usr/share" -type f -exec chmod 644 {} +
 find "$STAGE/usr/share" -type d -exec chmod 755 {} +
 
-install -m 644 packaging/org.notepadpp_linux.Editor.desktop "$STAGE/usr/share/applications/"
-install -m 644 packaging/org.notepadpp_linux.Editor.metainfo.xml "$STAGE/usr/share/metainfo/"
+install -m 644 packaging/io.github.oreillymj.Lexpad.desktop "$STAGE/usr/share/applications/"
+install -m 644 packaging/io.github.oreillymj.Lexpad.metainfo.xml "$STAGE/usr/share/metainfo/"
 install -m 644 packaging/copyright "$STAGE/usr/share/doc/$PKG/copyright"
 if [ "$WITH_PLUGINS" = 1 ] && [ -f plugins/copyright ]; then
 	{ echo; cat plugins/copyright; } >> "$STAGE/usr/share/doc/$PKG/copyright"
@@ -50,7 +50,7 @@ TMP=$(mktemp -d)
 mkdir -p "$TMP/debian"
 printf 'Source: %s\n\nPackage: %s\nArchitecture: any\n' "$PKG" "$PKG" > "$TMP/debian/control"
 # plugins import SendMessageW etc. from the editor itself; dpkg-shlibdeps only warns about those
-BINS=$(find "$STAGE/usr/bin/notepadpp-linux" "$STAGE/usr/lib" -type f \( -name notepadpp-linux -o -name '*.so' \) 2>/dev/null | sed "s#^#$PWD/#")
+BINS=$(find "$STAGE/usr/bin/lexpad" "$STAGE/usr/lib" -type f \( -name lexpad -o -name '*.so' \) 2>/dev/null | sed "s#^#$PWD/#")
 DEPS=$(cd "$TMP" && dpkg-shlibdeps -O $BINS 2>/dev/null | sed -n 's/^shlibs:Depends=//p')
 rm -rf "$TMP"
 [ -n "$DEPS" ] || DEPS="libc6, libgtk-3-0t64 | libgtk-3-0, libglib2.0-0t64 | libglib2.0-0, libstdc++6"
@@ -65,9 +65,11 @@ Architecture: $ARCH
 Installed-Size: $SIZE
 Depends: $DEPS
 Recommends: policykit-1 | pkexec, libgit2-1.9 | libgit2-1.8 | libgit2-1.7 | libgit2-1.5 | libgit2-1.1, libsqlite3-0, curl
-Maintainer: NotepadPP_Linux <noreply@localhost>
-Homepage: https://github.com/oreillymj/notepad-plus-plus/tree/linux-port
-Description: NotepadPP_Linux source code editor - native GTK 3
+Conflicts: notepadpp-linux
+Replaces: notepadpp-linux
+Maintainer: Lexpad <noreply@localhost>
+Homepage: https://github.com/oreillymj/lexpad/tree/linux-port
+Description: Lexpad source code editor - native GTK 3
  A native Linux (GTK 3) source code editor derived from the Notepad++
  source code. It uses Scintilla and Lexilla (including Notepad++'s
  user-defined-language lexer), and reads Notepad++'s langs.xml, stylers.xml,

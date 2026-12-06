@@ -1,5 +1,5 @@
 // View > Function List: Notepad++'s function list panel, using its functionList/*.xml parsers
-// (~/.notepadpp-linux/functionList first, then the installed ones, with overrideMap.xml).
+// (~/.lexpad/functionList first, then the installed ones, with overrideMap.xml).
 //
 // The parsing follows Notepad++'s FunctionParser classes (functionParser.cpp: unit, zone/class
 // and mixed parsers, comment zones, nested name expressions). Notepad++ runs the parsers' regular

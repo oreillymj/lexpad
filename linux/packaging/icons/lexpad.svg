@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- NotepadPP_Linux application icon: a page of code with a code badge. GPL-3.0-or-later. -->
+<!-- Lexpad application icon: a page of code with a code badge. GPL-3.0-or-later. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <!-- page with a folded corner -->
   <path d="M62 18 H164 L206 60 V218 a16 16 0 0 1 -16 16 H62 a16 16 0 0 1 -16 -16 V34 a16 16 0 0 1 16 -16 Z"
