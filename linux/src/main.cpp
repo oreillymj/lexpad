@@ -1324,6 +1324,85 @@ static void macro_play_once(GtkWidget* s)
 	for (const auto& st : app.macro) SS(s, st.msg, st.wp, st.hasStr ? (sptr_t)st.str.c_str() : st.lp);
 }
 
+// Macro > Save Current Recorded Macro: named macros (with an optional shortcut) in ~/.lexpad/macros.ini
+struct SavedMacro { std::string name, accel; std::vector<MacroStep> steps; };
+static std::vector<SavedMacro> g_macros;
+
+static void macro_save();
+
+static void play_steps(GtkWidget* s, const std::vector<MacroStep>& steps)
+{
+	for (const auto& st : steps) SS(s, st.msg, st.wp, st.hasStr ? (sptr_t)st.str.c_str() : st.lp);
+}
+
+static void load_macros()
+{
+	g_macros.clear();
+	GKeyFile* kf = g_key_file_new();
+	if (g_key_file_load_from_file(kf, cfg_file("macros.ini").c_str(), G_KEY_FILE_NONE, nullptr)) {
+		int n = g_key_file_get_integer(kf, "Macros", "count", nullptr);
+		for (int i = 0; i < n; ++i) {
+			std::string g = "Macro" + std::to_string(i);
+			SavedMacro m;
+			gchar* name = g_key_file_get_string(kf, g.c_str(), "name", nullptr);
+			gchar* acc = g_key_file_get_string(kf, g.c_str(), "shortcut", nullptr);
+			gsize ns = 0;
+			gchar** steps = g_key_file_get_string_list(kf, g.c_str(), "steps", &ns, nullptr);
+			if (name) m.name = name;
+			if (acc) m.accel = acc;
+			for (gsize k = 0; k < ns; ++k) {
+				// "message wParam lParam [base64 text]"
+				gchar** f = g_strsplit(steps[k], " ", 4);
+				if (g_strv_length(f) >= 3) {
+					MacroStep st{(unsigned)g_ascii_strtoull(f[0], nullptr, 10), (uptr_t)g_ascii_strtoull(f[1], nullptr, 10),
+					             (sptr_t)g_ascii_strtoll(f[2], nullptr, 10), "", false};
+					if (f[3]) {
+						gsize len = 0;
+						guchar* t = g_base64_decode(f[3], &len);
+						st.str.assign(reinterpret_cast<const char*>(t), len);
+						st.hasStr = true;
+						g_free(t);
+					}
+					m.steps.push_back(st);
+				}
+				g_strfreev(f);
+			}
+			g_strfreev(steps);
+			g_free(name);
+			g_free(acc);
+			if (!m.name.empty() && !m.steps.empty()) g_macros.push_back(std::move(m));
+		}
+	}
+	g_key_file_free(kf);
+}
+
+static void save_macros()
+{
+	GKeyFile* kf = g_key_file_new();
+	g_key_file_set_integer(kf, "Macros", "count", (gint)g_macros.size());
+	for (size_t i = 0; i < g_macros.size(); ++i) {
+		std::string g = "Macro" + std::to_string(i);
+		const SavedMacro& m = g_macros[i];
+		g_key_file_set_string(kf, g.c_str(), "name", m.name.c_str());
+		g_key_file_set_string(kf, g.c_str(), "shortcut", m.accel.c_str());
+		std::vector<std::string> lines;
+		for (const auto& st : m.steps) {
+			std::string l = std::to_string(st.msg) + " " + std::to_string(st.wp) + " " + std::to_string(st.hasStr ? 0 : st.lp);
+			if (st.hasStr) {
+				gchar* b = g_base64_encode(reinterpret_cast<const guchar*>(st.str.data()), st.str.size());
+				l += std::string(" ") + b;
+				g_free(b);
+			}
+			lines.push_back(l);
+		}
+		std::vector<const gchar*> p;
+		for (auto& l : lines) p.push_back(l.c_str());
+		g_key_file_set_string_list(kf, g.c_str(), "steps", p.data(), p.size());
+	}
+	g_key_file_save_to_file(kf, cfg_file("macros.ini").c_str(), nullptr);
+	g_key_file_free(kf);
+}
+
 static void macro_play()
 {
 	macro_stop();
@@ -1337,11 +1416,18 @@ static void macro_play()
 static void macro_multi()
 {
 	macro_stop();
-	if (app.macro.empty()) { message_box("No macro has been recorded."); return; }
+	if (app.macro.empty() && g_macros.empty()) { message_box("No macro has been recorded."); return; }
 	GtkWidget* dlg = gtk_dialog_new_with_buttons("Run a Macro Multiple Times", GTK_WINDOW(app.win), GTK_DIALOG_MODAL, "_Cancel", GTK_RESPONSE_CANCEL,
 	                                             "_Run", GTK_RESPONSE_OK, NULL);
 	GtkWidget* box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
 	gtk_container_set_border_width(GTK_CONTAINER(box), 10);
+	// which macro: the current recording or a saved one
+	GtkWidget* which = gtk_combo_box_text_new();
+	if (!app.macro.empty()) gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(which), "-1", "Current recorded macro");
+	for (size_t i = 0; i < g_macros.size(); ++i)
+		gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(which), std::to_string(i).c_str(), g_macros[i].name.c_str());
+	gtk_combo_box_set_active(GTK_COMBO_BOX(which), 0);
+	gtk_box_pack_start(GTK_BOX(box), which, FALSE, FALSE, 0);
 	GtkWidget* rbN = gtk_radio_button_new_with_label(nullptr, "Run");
 	GtkWidget* spin = gtk_spin_button_new_with_range(1, 100000, 1);
 	GtkWidget* row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
@@ -1357,10 +1443,13 @@ static void macro_multi()
 		GtkWidget* s = csci();
 		bool toEnd = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(rbEnd));
 		int times = toEnd ? 1000000 : (int)gtk_spin_button_get_value(GTK_SPIN_BUTTON(spin));
+		const char* id = gtk_combo_box_get_active_id(GTK_COMBO_BOX(which));
+		int mi = id ? atoi(id) : -1;
+		const std::vector<MacroStep>& steps = mi >= 0 && mi < (int)g_macros.size() ? g_macros[(size_t)mi].steps : app.macro;
 		SS(s, SCI_BEGINUNDOACTION);
 		for (int i = 0; i < times; ++i) {
 			sptr_t before = SS(s, SCI_GETCURRENTPOS), lenBefore = SS(s, SCI_GETLENGTH);
-			macro_play_once(s);
+			play_steps(s, steps);
 			if (toEnd) {
 				sptr_t after = SS(s, SCI_GETCURRENTPOS);
 				if ((after == before && SS(s, SCI_GETLENGTH) == lenBefore) || after >= SS(s, SCI_GETLENGTH)) break;
@@ -2708,6 +2797,9 @@ bool app_menu_command(int idm)
 	case IDM_FILE_NEW: new_doc(); return true;
 	case IDM_FILE_RENAME: cmd_rename(); return true;
 	case IDM_FILE_OPENFOLDERASWORKSPACE: workspace_open_folder_dialog(); return true;
+	case IDM_EDIT_COLUMNMODE: column_editor(); return true;
+	case IDM_SEARCH_FINDINCREMENT: incsearch_show(true); return true;
+	case IDM_MACRO_SAVECURRENTMACRO: macro_save(); return true;
 	case IDM_VIEW_DOCLIST: set_check("doclist", !app.set.docList); return true;
 	case IDM_VIEW_FILEBROWSER: set_check("workspace", !app.set.workspace); return true;
 	case IDM_VIEW_FUNC_LIST: set_check("funclist", !app.set.funcList); return true;
@@ -3135,6 +3227,238 @@ static void tb_toggle(const char* icon, const char* fallback, const char* tip, c
 
 static void tb_sep() { gtk_toolbar_insert(GTK_TOOLBAR(app.toolbar), gtk_separator_tool_item_new(), -1); }
 
+// ---------------------------------------------------------------- shortcuts
+static GtkWidget* g_menuBar = nullptr;
+
+static std::string strip_mnemonic(const char* l)
+{
+	std::string r;
+	for (const char* p = l ? l : ""; *p; ++p)
+		if (*p != '_') r += *p;
+	return r;
+}
+
+// the menu item using a shortcut ("Edit > Copy"), or "": its accelerator in the window's accel group,
+// or an accelerator only shown on its label (handled elsewhere, e.g. some plugin commands)
+static std::string find_accel_in(GtkWidget* menu, const std::string& path, guint key, GdkModifierType mods)
+{
+	guint n = 0;
+	GtkAccelGroupEntry* entries = gtk_accel_group_query(app.accel, key, mods, &n);
+	std::string found;
+	GList* kids = gtk_container_get_children(GTK_CONTAINER(menu));
+	for (GList* l = kids; l && found.empty(); l = l->next) {
+		if (!GTK_IS_MENU_ITEM(l->data) || GTK_IS_SEPARATOR_MENU_ITEM(l->data)) continue;
+		GtkMenuItem* mi = GTK_MENU_ITEM(l->data);
+		std::string label = strip_mnemonic(gtk_menu_item_get_label(mi));
+		std::string here = path.empty() ? label : path + " > " + label;
+		GtkWidget* child = gtk_bin_get_child(GTK_BIN(mi));
+		if (child && GTK_IS_ACCEL_LABEL(child)) {
+			guint k = 0;
+			GdkModifierType m = (GdkModifierType)0;
+			gtk_accel_label_get_accel(GTK_ACCEL_LABEL(child), &k, &m);
+			if (k && gdk_keyval_to_lower(k) == gdk_keyval_to_lower(key) && m == mods) found = here;
+		}
+		if (found.empty() && n) {
+			GList* cl = gtk_widget_list_accel_closures(GTK_WIDGET(mi));
+			for (GList* c = cl; c && found.empty(); c = c->next)
+				for (guint i = 0; i < n; ++i)
+					if (entries[i].closure == c->data) found = here;
+			g_list_free(cl);
+		}
+		if (found.empty())
+			if (GtkWidget* sub = gtk_menu_item_get_submenu(mi)) found = find_accel_in(sub, here, key, mods);
+	}
+	g_list_free(kids);
+	return found;
+}
+
+std::string shortcut_owner(const std::string& accel)
+{
+	guint key = 0;
+	GdkModifierType mods = (GdkModifierType)0;
+	gtk_accelerator_parse(accel.c_str(), &key, &mods);
+	if (!key || !g_menuBar) return "";
+	return find_accel_in(g_menuBar, "", key, mods);
+}
+
+// ---------------------------------------------------------------- saved macros (Macro menu)
+static GtkWidget* g_macroMenu = nullptr;
+
+static void run_saved_macro(GtkMenuItem*, gpointer idx)
+{
+	size_t i = (size_t)GPOINTER_TO_INT(idx);
+	Doc* d = cur();
+	if (!d || i >= g_macros.size()) return;
+	if (app.recordingSci) macro_stop();
+	SS(d->sci, SCI_BEGINUNDOACTION);
+	play_steps(d->sci, g_macros[i].steps);
+	SS(d->sci, SCI_ENDUNDOACTION);
+}
+
+// the saved macros at the end of the Macro menu (after the item marked "macros-start")
+static void rebuild_macro_menu()
+{
+	if (!g_macroMenu) return;
+	GList* kids = gtk_container_get_children(GTK_CONTAINER(g_macroMenu));
+	bool after = false;
+	for (GList* l = kids; l; l = l->next) {
+		GtkWidget* w = GTK_WIDGET(l->data);
+		if (after) gtk_widget_destroy(w);
+		else if (g_object_get_data(G_OBJECT(w), "macros-start")) after = true;
+	}
+	g_list_free(kids);
+	if (!g_macros.empty()) {
+		GtkWidget* sp = gtk_separator_menu_item_new();
+		gtk_widget_show(sp);
+		gtk_menu_shell_append(GTK_MENU_SHELL(g_macroMenu), sp);
+	}
+	for (size_t i = 0; i < g_macros.size(); ++i) {
+		GtkWidget* it = gtk_menu_item_new_with_label(g_macros[i].name.c_str());
+		if (!g_macros[i].accel.empty()) add_accel(it, g_macros[i].accel.c_str(), true);
+		g_signal_connect(it, "activate", G_CALLBACK(run_saved_macro), GINT_TO_POINTER((int)i));
+		gtk_widget_show(it);   // the items only: showing the menu itself would pop it up
+		gtk_menu_shell_append(GTK_MENU_SHELL(g_macroMenu), it);
+	}
+}
+
+// name and shortcut of a macro; false if cancelled. `self` is the macro being edited (-1 for a new one)
+static bool macro_name_dialog(const char* title, std::string& name, std::string& accel, int self)
+{
+	GtkWidget* dlg = gtk_dialog_new_with_buttons(title, GTK_WINDOW(app.win), GTK_DIALOG_MODAL, "_Cancel", GTK_RESPONSE_CANCEL,
+	                                             "_OK", GTK_RESPONSE_OK, NULL);
+	gtk_dialog_set_default_response(GTK_DIALOG(dlg), GTK_RESPONSE_OK);
+	GtkWidget* g = gtk_grid_new();
+	gtk_container_set_border_width(GTK_CONTAINER(g), 12);
+	gtk_grid_set_row_spacing(GTK_GRID(g), 8);
+	gtk_grid_set_column_spacing(GTK_GRID(g), 10);
+	GtkWidget* ne = gtk_entry_new();
+	gtk_entry_set_text(GTK_ENTRY(ne), name.c_str());
+	gtk_entry_set_activates_default(GTK_ENTRY(ne), TRUE);
+	gtk_widget_set_size_request(ne, 260, -1);
+	GtkWidget* se = shortcut_entry(accel);
+	GtkWidget* l1 = gtk_label_new("Name:");
+	GtkWidget* l2 = gtk_label_new("Shortcut:");
+	gtk_label_set_xalign(GTK_LABEL(l1), 0);
+	gtk_label_set_xalign(GTK_LABEL(l2), 0);
+	gtk_grid_attach(GTK_GRID(g), l1, 0, 0, 1, 1);
+	gtk_grid_attach(GTK_GRID(g), ne, 1, 0, 1, 1);
+	gtk_grid_attach(GTK_GRID(g), l2, 0, 1, 1, 1);
+	gtk_grid_attach(GTK_GRID(g), se, 1, 1, 1, 1);
+	GtkWidget* hint = gtk_label_new("Click the field and press the keys; Backspace clears it.");
+	gtk_style_context_add_class(gtk_widget_get_style_context(hint), "dim-label");
+	gtk_grid_attach(GTK_GRID(g), hint, 1, 2, 1, 1);
+	gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dlg))), g);
+	gtk_widget_show_all(dlg);
+	bool ok = false;
+	while (gtk_dialog_run(GTK_DIALOG(dlg)) == GTK_RESPONSE_OK) {
+		std::string n = gtk_entry_get_text(GTK_ENTRY(ne)), a = shortcut_entry_get(se);
+		n.erase(0, n.find_first_not_of(" \t"));
+		n.erase(n.find_last_not_of(" \t") + 1);
+		if (n.empty()) { message_box("Give the macro a name."); continue; }
+		bool dup = false;
+		for (size_t i = 0; i < g_macros.size(); ++i)
+			if ((int)i != self && g_macros[i].name == n) dup = true;
+		if (dup) { message_box("There is already a macro named \"" + n + "\"."); continue; }
+		std::string clash = a.empty() ? "" : shortcut_owner(a);
+		if (!clash.empty() && clash != "Macro > " + name) {
+			message_box("The shortcut is already used by " + clash + ".");
+			continue;
+		}
+		name = n;
+		accel = a;
+		ok = true;
+		break;
+	}
+	gtk_widget_destroy(dlg);
+	return ok;
+}
+
+static void macro_save()
+{
+	macro_stop();
+	if (app.macro.empty()) { message_box("No macro has been recorded."); return; }
+	std::string name, accel;
+	if (!macro_name_dialog("Save Macro", name, accel, -1)) return;
+	g_macros.push_back({name, accel, app.macro});
+	save_macros();
+	rebuild_macro_menu();
+}
+
+// Macro > Modify Shortcut/Delete Macro
+static void macro_manage()
+{
+	GtkWidget* dlg = gtk_dialog_new_with_buttons("Saved Macros", GTK_WINDOW(app.win), GTK_DIALOG_MODAL, "_Close", GTK_RESPONSE_CLOSE, NULL);
+	GtkListStore* store = gtk_list_store_new(2, G_TYPE_STRING, G_TYPE_STRING);
+	auto fill = [](GtkListStore* st) {
+		gtk_list_store_clear(st);
+		for (const auto& m : g_macros) {
+			GtkTreeIter it;
+			guint key = 0;
+			GdkModifierType mods = (GdkModifierType)0;
+			if (!m.accel.empty()) gtk_accelerator_parse(m.accel.c_str(), &key, &mods);
+			gchar* l = key ? gtk_accelerator_get_label(key, mods) : g_strdup("");
+			gtk_list_store_append(st, &it);
+			gtk_list_store_set(st, &it, 0, m.name.c_str(), 1, l, -1);
+			g_free(l);
+		}
+	};
+	fill(store);
+	GtkWidget* tv = gtk_tree_view_new_with_model(GTK_TREE_MODEL(store));
+	gtk_tree_view_append_column(GTK_TREE_VIEW(tv), gtk_tree_view_column_new_with_attributes("Name", gtk_cell_renderer_text_new(), "text", 0, nullptr));
+	gtk_tree_view_append_column(GTK_TREE_VIEW(tv), gtk_tree_view_column_new_with_attributes("Shortcut", gtk_cell_renderer_text_new(), "text", 1, nullptr));
+	GtkWidget* sw = gtk_scrolled_window_new(nullptr, nullptr);
+	gtk_widget_set_size_request(sw, 380, 220);
+	gtk_container_add(GTK_CONTAINER(sw), tv);
+	GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+	gtk_container_set_border_width(GTK_CONTAINER(box), 10);
+	gtk_box_pack_start(GTK_BOX(box), sw, TRUE, TRUE, 0);
+	GtkWidget* btns = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+	GtkWidget* edit = gtk_button_new_with_mnemonic("_Modify...");
+	GtkWidget* del = gtk_button_new_with_mnemonic("_Delete");
+	gtk_box_pack_start(GTK_BOX(btns), edit, FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(btns), del, FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(box), btns, FALSE, FALSE, 0);
+	gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dlg))), box);
+	struct Ctx { GtkWidget* tv; GtkListStore* store; void (*fill)(GtkListStore*); } ctx{tv, store, fill};
+	auto selected = +[](Ctx* c) -> int {
+		GtkTreeModel* m;
+		GtkTreeIter it;
+		if (!gtk_tree_selection_get_selected(gtk_tree_view_get_selection(GTK_TREE_VIEW(c->tv)), &m, &it)) return -1;
+		GtkTreePath* p = gtk_tree_model_get_path(m, &it);
+		int i = gtk_tree_path_get_indices(p)[0];
+		gtk_tree_path_free(p);
+		return i;
+	};
+	static int (*sel)(Ctx*) = selected;
+	g_signal_connect(edit, "clicked", G_CALLBACK(+[](GtkButton*, gpointer p) {
+		Ctx* c = static_cast<Ctx*>(p);
+		int i = sel(c);
+		if (i < 0) return;
+		SavedMacro& m = g_macros[(size_t)i];
+		std::string name = m.name;
+		std::string accel = m.accel;
+		if (!macro_name_dialog("Modify Macro", name, accel, i)) return;
+		m.name = name;
+		m.accel = accel;
+		save_macros();
+		rebuild_macro_menu();
+		c->fill(c->store);
+	}), &ctx);
+	g_signal_connect(del, "clicked", G_CALLBACK(+[](GtkButton*, gpointer p) {
+		Ctx* c = static_cast<Ctx*>(p);
+		int i = sel(c);
+		if (i < 0) return;
+		g_macros.erase(g_macros.begin() + i);
+		save_macros();
+		rebuild_macro_menu();
+		c->fill(c->store);
+	}), &ctx);
+	gtk_widget_show_all(dlg);
+	gtk_dialog_run(GTK_DIALOG(dlg));
+	gtk_widget_destroy(dlg);
+	g_object_unref(store);
+}
+
 static GtkWidget* build_menus()
 {
 	GtkWidget* bar = gtk_menu_bar_new();
@@ -3237,6 +3561,7 @@ static GtkWidget* build_menus()
 	item(sm, "URL Decode", [] { cmd_encode(cur(), 1); });
 	item(sm, "Base64 Encode", [] { cmd_encode(cur(), 2); });
 	item(sm, "Base64 Decode", [] { cmd_encode(cur(), 3); });
+	item(m, "Colu_mn Editor...", column_editor, "<Alt>C");
 	sm = submenu(m, "Comment/Uncomment");
 	item(sm, "Toggle Single Line Comment", [] { cmd_toggle_comment(cur(), 0); }, "<Control>Q");
 	item(sm, "Single Line Comment", [] { cmd_toggle_comment(cur(), 1); }, "<Control>K");
@@ -3270,6 +3595,7 @@ static GtkWidget* build_menus()
 	item(m, "Go to Matching Brace", [] { cmd_brace(cur(), false); }, "<Control>B");
 	item(m, "Select All In-between {} [] or ()", [] { cmd_brace(cur(), true); }, "<Control><Alt>B");
 	item(m, "Mar_k...", [] { find_show(3); }, "<Control>M");
+	item(m, "_Incremental Search", [] { incsearch_show(true); }, "<Control><Alt>I");
 	sep(m);
 	sm = submenu(m, "Style All Occurrences of Token");
 	item(sm, "Using 1st Style", [] { style_token(cur(), 1); });
@@ -3397,6 +3723,13 @@ static GtkWidget* build_menus()
 	item(m, "_Stop Recording", macro_stop);
 	item(m, "_Playback", macro_play, "<Control><Shift>P");
 	item(m, "Run a Macro _Multiple Times...", macro_multi);
+	sep(m);
+	item(m, "Sa_ve Current Recorded Macro...", macro_save);
+	GtkWidget* mm = item(m, "Modify Shortcut/Delete Macro...", macro_manage);
+	g_object_set_data(G_OBJECT(mm), "macros-start", GINT_TO_POINTER(1));
+	g_macroMenu = m;
+	load_macros();
+	rebuild_macro_menu();
 
 	m = submenu(bar, "_Run");
 	item(m, "_Run...", cmd_run, "F5");
@@ -3408,6 +3741,7 @@ static GtkWidget* build_menus()
 
 	rebuild_recent_menu();
 	rebuild_theme_menu();
+	g_menuBar = bar;
 	return bar;
 }
 
@@ -3880,6 +4214,7 @@ static void build_window()
 
 	GtkWidget* sb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
 	g_statusBox = sb;
+	gtk_box_pack_start(GTK_BOX(vbox), incsearch_create(), FALSE, FALSE, 0);   // Search > Incremental Search
 	g_statusSep = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
 	gtk_box_pack_start(GTK_BOX(vbox), g_statusSep, FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(vbox), sb, FALSE, FALSE, 0);

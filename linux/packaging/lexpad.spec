@@ -1,6 +1,6 @@
 # RPM spec for Fedora / Rocky Linux / RHEL. Built by tools/build-rpm.sh, which passes
-#   --define "pkgver 0.21.0" --define "upstreamver 8.9.9.1"
-%{!?pkgver: %global pkgver 0.21.0}
+#   --define "pkgver 0.22.0" --define "upstreamver 8.9.9.1"
+%{!?pkgver: %global pkgver 0.22.0}
 %{!?upstreamver: %global upstreamver 8.9.9.1}
 # --without plugins: the editor alone, without the bundled plugins
 %bcond_without plugins
@@ -88,6 +88,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.oreillymj.L
 %{_prefix}/lib/%{name}/
 
 %changelog
+* Mon Dec 07 2026 Lexpad <noreply@localhost> - 0.22.0-1.npp8.9.9.1
+- Edit > Column Editor (Alt+C): text or number sequences at a column
+- Search > Incremental Search (Ctrl+Alt+I) bar with match count
+- Macro: save recorded macros with a name and shortcut, modify or delete them
+
 * Mon Dec 07 2026 Lexpad <noreply@localhost> - 0.21.0-1.npp8.9.9.1
 - Line Operations: integer, decimal, length and random sorts; remove consecutive duplicates
 - Edit > Encode/Decode (URL, Base64); typing a bracket or quote wraps the selection

@@ -47,7 +47,9 @@ and `lexilla/lexers/LexUser.cxx`.
   length, random; remove duplicates/consecutive duplicates/empty, reverse), URL and Base64
   encode/decode, typing a bracket or quote wraps the selection,
   case conversion, comment toggling (Ctrl+Q, Ctrl+K, Ctrl+Shift+K, Ctrl+Shift+Q), trim, TAB→space
-- Macros (record Ctrl+Shift+R, play Ctrl+Shift+P, run N times / to end of file)
+- Macros (record Ctrl+Shift+R, play Ctrl+Shift+P, run N times / to end of file; save with a name and
+  shortcut, modify or delete saved macros)
+- Column Editor (Alt+C: text or number sequences at a column), Incremental Search bar (Ctrl+Alt+I)
 - Auto-completion (word + API) and function call tips, auto-indent
 - Run… (F5) with `$(FULL_CURRENT_PATH)`-style variables, open containing folder / terminal
 - Printing (and `lexpad --export-pdf out.pdf file`), external-change detection,
@@ -119,7 +121,7 @@ inside).
 ### Version
 
 The package version is the port's version plus the upstream editor's version it is built from, read from
-`PowerEditor/src/resource.h`: e.g. `0.21.0+npp8.9.9.1`. `linux/build.sh version` prints it.
+`PowerEditor/src/resource.h`: e.g. `0.22.0+npp8.9.9.1`. `linux/build.sh version` prints it.
 
 ### GitHub Actions
 
@@ -127,7 +129,7 @@ The package version is the port's version plus the upstream editor's version it 
 - `Linux_packages` (`.github/workflows/linux_packages.yml`): on the `main` branch, the
   all-in-one `.deb` (built on Ubuntu 24.04) and RPMs for Fedora, Rocky Linux 9 and 10, kept as
   the run's artifacts. It installs the `.deb` and checks every plugin loads. Pushing a tag
-  `linux-v<version>` (e.g. `linux-v0.21.0`) also publishes them as a GitHub release.
+  `linux-v<version>` (e.g. `linux-v0.22.0`) also publishes them as a GitHub release.
 - The plugins repository builds its commits into the editor from this branch the same way.
 
 Everything the editor keeps is in one folder, `~/.lexpad/` (the `NPP_HOME` environment

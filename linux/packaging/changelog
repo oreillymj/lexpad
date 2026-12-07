@@ -1,3 +1,20 @@
+lexpad (0.22.0+npp8.9.9.1) noble; urgency=low
+
+  * Edit > Column Editor (Alt+C): inserts text, or a number sequence
+    (initial number, increase, repeat, leading zeros or spaces,
+    decimal/hex/octal/binary), at the caret's column on each line down to
+    the end, or on each line of a column selection; short lines are padded.
+  * Search > Incremental Search (Ctrl+Alt+I): a find bar above the status
+    bar that searches as you type, with Enter / Shift+Enter for next /
+    previous, highlight all, match case, whole word and regular expressions,
+    the match count and a note when the search wraps.
+  * Macro > Save Current Recorded Macro and Modify Shortcut/Delete Macro:
+    named macros with an optional shortcut, listed in the Macro menu and
+    kept in ~/.lexpad/macros.ini. A shortcut already used by a menu item or
+    plugin is refused. Run a Macro Multiple Times can run a saved macro.
+
+ -- Lexpad <noreply@localhost>  Mon, 07 Dec 2026 20:07:02 +0000
+
 lexpad (0.21.0+npp8.9.9.1) noble; urgency=low
 
   * Edit > Line Operations: Sort Lines Case Insensitive Descending, As

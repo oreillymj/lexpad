@@ -36,6 +36,7 @@
 #define INDIC_STYLE1  25
 #define INDIC_TAGATTR 26
 #define INDIC_TAGMATCH 27
+#define INDIC_INCSEARCH 28   // Notepad++'s SCE_UNIVERSAL_FOUND_STYLE_INC
 #define INDIC_SMART   29
 #define INDIC_FOUND   31
 
@@ -369,6 +370,15 @@ void workspace_add_folder(const std::string& dir, bool show = true);
 void workspace_open_folder_dialog(); // File > Open Folder as Workspace...
 std::vector<std::string> workspace_roots();
 void workspace_set_roots(const std::vector<std::string>& roots);   // from the session (panel not shown)
+
+// tools.cpp
+GtkWidget* shortcut_entry(const std::string& accel);   // shows the key combination pressed in it
+std::string shortcut_entry_get(GtkWidget* e);         // "<Control><Alt>x" or ""
+void column_editor();                                 // Edit > Column Editor
+std::string shortcut_owner(const std::string& accel); // main.cpp: the menu item with that shortcut ("Edit > Copy"), or ""
+GtkWidget* incsearch_create();                        // Search > Incremental Search bar
+void incsearch_show(bool show);
+bool incsearch_visible();
 
 // funclist.cpp: View > Function List (Notepad++'s functionList/*.xml parsers)
 void funclist_toggle(bool show);
