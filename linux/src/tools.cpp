@@ -405,3 +405,75 @@ void incsearch_show(bool show)
 }
 
 bool incsearch_visible() { return q.bar && gtk_widget_get_visible(q.bar); }
+
+// ================================================================ View > Hex View
+// A read-only tab with the bytes of the current document as they would be saved (its encoding
+// and line endings): offset, 16 bytes in hex, and those bytes as ASCII. Opening it again
+// refreshes the tab. The tab isn't kept in the session.
+void hex_view()
+{
+	Doc* d = current_doc();
+	if (!d) return;
+	sptr_t len = SS(d->sci, SCI_GETLENGTH);
+	std::string text((size_t)len + 1, '\0');
+	SS(d->sci, SCI_GETTEXT, (uptr_t)len + 1, (sptr_t)text.data());
+	text.resize((size_t)len);
+	std::string bytes;
+	if (!encode_text(text.data(), text.size(), d->enc, bytes)) bytes = text;
+	const size_t cap = 16u << 20;   // 16 MB of bytes is about 80 MB of dump
+	bool cut = bytes.size() > cap;
+	size_t n = cut ? cap : bytes.size();
+
+	std::string out;
+	out.reserve(n / 16 * 80 + 256);
+	char line[96];
+	static const char* hx = "0123456789ABCDEF";
+	for (size_t off = 0; off < n; off += 16) {
+		int p = snprintf(line, sizeof line, "%08zX  ", off);
+		for (size_t i = 0; i < 16; ++i) {
+			if (off + i < n) {
+				unsigned char b = (unsigned char)bytes[off + i];
+				line[p++] = hx[b >> 4];
+				line[p++] = hx[b & 15];
+			} else {
+				line[p++] = ' ';
+				line[p++] = ' ';
+			}
+			line[p++] = ' ';
+			if (i == 7) line[p++] = ' ';
+		}
+		line[p++] = ' ';
+		for (size_t i = 0; i < 16 && off + i < n; ++i) {
+			unsigned char b = (unsigned char)bytes[off + i];
+			line[p++] = (b >= 0x20 && b < 0x7F) ? (char)b : '.';
+		}
+		line[p++] = '\n';
+		out.append(line, (size_t)p);
+	}
+	out += std::to_string(bytes.size()) + " bytes";
+	if (cut) out += " (the first " + std::to_string(cap) + " are shown)";
+	out += "\n";
+
+	std::string title = doc_title(d) + " (hex)";
+	Doc* h = nullptr;
+	for (Doc* o : all_docs())
+		if (o->transient && o->title == title) h = o;
+	if (!h) {
+		h = new_doc();
+		if (!h) return;
+		h->transient = true;
+		h->title = title;
+	}
+	sptr_t history = SS(h->sci, SCI_GETCHANGEHISTORY);
+	SS(h->sci, SCI_SETCHANGEHISTORY, SC_CHANGE_HISTORY_DISABLED);   // no change marks for the dump
+	SS(h->sci, SCI_SETREADONLY, 0);
+	SS(h->sci, SCI_SETTEXT, 0, (sptr_t)out.c_str());
+	SS(h->sci, SCI_SETREADONLY, 1);
+	SS(h->sci, SCI_EMPTYUNDOBUFFER);
+	SS(h->sci, SCI_SETCHANGEHISTORY, history);
+	SS(h->sci, SCI_SETSAVEPOINT);
+	SS(h->sci, SCI_GOTOPOS, 0);
+	switch_to(h);
+	update_tab(h);
+	update_title();
+}

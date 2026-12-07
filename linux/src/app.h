@@ -135,6 +135,7 @@ struct Doc {
 	// whether the text changed since it was written
 	std::string backupPath;
 	bool backupDirty = true;
+	bool transient = false;   // View > Hex View's tab: not kept in the session
 };
 
 struct Settings {
@@ -379,6 +380,7 @@ std::string shortcut_owner(const std::string& accel); // main.cpp: the menu item
 GtkWidget* incsearch_create();                        // Search > Incremental Search bar
 void incsearch_show(bool show);
 bool incsearch_visible();
+void hex_view();                                      // View > Hex View
 
 // funclist.cpp: View > Function List (Notepad++'s functionList/*.xml parsers)
 void funclist_toggle(bool show);

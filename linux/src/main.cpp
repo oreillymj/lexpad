@@ -2790,6 +2790,8 @@ void doc_lang_changed(Doc* d)
 bool reload_document(Doc* d) { return reload_doc(d); }
 
 // Notepad++ menu command ids, for plugins that send NPPM_MENUCOMMAND
+static void cmd_shortcut_mapper();   // Settings > Shortcut Mapper (below)
+
 bool app_menu_command(int idm)
 {
 	Doc* d = cur();
@@ -2800,6 +2802,7 @@ bool app_menu_command(int idm)
 	case IDM_EDIT_COLUMNMODE: column_editor(); return true;
 	case IDM_SEARCH_FINDINCREMENT: incsearch_show(true); return true;
 	case IDM_MACRO_SAVECURRENTMACRO: macro_save(); return true;
+	case IDM_SETTING_SHORTCUT_MAPPER: cmd_shortcut_mapper(); return true;
 	case IDM_VIEW_DOCLIST: set_check("doclist", !app.set.docList); return true;
 	case IDM_VIEW_FILEBROWSER: set_check("workspace", !app.set.workspace); return true;
 	case IDM_VIEW_FUNC_LIST: set_check("funclist", !app.set.funcList); return true;
@@ -3281,6 +3284,315 @@ std::string shortcut_owner(const std::string& accel)
 	return find_accel_in(g_menuBar, "", key, mods);
 }
 
+// ---------------------------------------------------------------- Settings > Shortcut Mapper
+// Every command of the menus (plugins' included) with its shortcut; changes are kept in
+// ~/.lexpad/shortcuts.ini as "Menu > Item = <Control>k" (empty: no shortcut).
+struct MenuCmd { std::string path; GtkWidget* item; };
+static std::map<std::string, std::string> g_defaultAccels;   // the shortcuts before any change
+
+static void collect_cmds(GtkWidget* menu, const std::string& path, std::vector<MenuCmd>& out)
+{
+	if (menu == app.recentMenu || menu == app.themeMenu) return;   // lists that change by themselves
+	GList* kids = gtk_container_get_children(GTK_CONTAINER(menu));
+	for (GList* l = kids; l; l = l->next) {
+		if (!GTK_IS_MENU_ITEM(l->data) || GTK_IS_SEPARATOR_MENU_ITEM(l->data)) continue;
+		GtkMenuItem* mi = GTK_MENU_ITEM(l->data);
+		if (g_object_get_data(G_OBJECT(mi), "saved-macro")) continue;   // Macro > Modify Shortcut/Delete Macro
+		std::string label = strip_mnemonic(gtk_menu_item_get_label(mi));
+		if (label.empty()) continue;
+		std::string here = path.empty() ? label : path + " > " + label;
+		if (GtkWidget* sub = gtk_menu_item_get_submenu(mi)) collect_cmds(sub, here, out);
+		else out.push_back({here, GTK_WIDGET(mi)});
+	}
+	g_list_free(kids);
+}
+
+// a menu item's shortcut: its accelerator in the window's group, else one only shown on its label
+static std::string item_accel(GtkWidget* it)
+{
+	std::string r;
+	GList* cl = gtk_widget_list_accel_closures(it);
+	for (GList* c = cl; c && r.empty(); c = c->next) {
+		GClosure* closure = static_cast<GClosure*>(c->data);
+		GtkAccelKey* k = gtk_accel_group_find(app.accel, [](GtkAccelKey*, GClosure* cls, gpointer data) -> gboolean { return cls == data; }, closure);
+		if (k && k->accel_key) {
+			gchar* n = gtk_accelerator_name(k->accel_key, k->accel_mods);
+			r = n;
+			g_free(n);
+		}
+	}
+	g_list_free(cl);
+	if (r.empty()) {
+		GtkWidget* child = gtk_bin_get_child(GTK_BIN(it));
+		if (child && GTK_IS_ACCEL_LABEL(child)) {
+			guint k = 0;
+			GdkModifierType m = (GdkModifierType)0;
+			gtk_accel_label_get_accel(GTK_ACCEL_LABEL(child), &k, &m);
+			if (k) { gchar* n = gtk_accelerator_name(k, m); r = n; g_free(n); }
+		}
+	}
+	return r;
+}
+
+static void set_item_accel(GtkWidget* it, const std::string& accel)
+{
+	// drop the item's accelerators (and a shortcut shown only on its label)
+	GList* cl = gtk_widget_list_accel_closures(it);
+	std::vector<GtkAccelKey> keys;
+	for (GList* c = cl; c; c = c->next) {
+		GtkAccelKey* k = gtk_accel_group_find(app.accel, [](GtkAccelKey*, GClosure* cls, gpointer data) -> gboolean { return cls == data; }, c->data);
+		if (k) keys.push_back(*k);
+	}
+	g_list_free(cl);
+	for (const GtkAccelKey& k : keys) gtk_widget_remove_accelerator(it, app.accel, k.accel_key, k.accel_mods);
+	GtkWidget* child = gtk_bin_get_child(GTK_BIN(it));
+	if (child && GTK_IS_ACCEL_LABEL(child)) gtk_accel_label_set_accel(GTK_ACCEL_LABEL(child), 0, (GdkModifierType)0);
+	if (!accel.empty()) add_accel(it, accel.c_str(), true);
+}
+
+static std::string shortcuts_file() { return cfg_file("shortcuts.ini"); }
+
+// a command as a key of shortcuts.ini: '=', '[', ']' and '%' are %-escaped
+static std::string shortcut_key(const std::string& path)
+{
+	std::string r;
+	for (char ch : path) {
+		if (ch == '=' || ch == '[' || ch == ']' || ch == '%') {
+			char b[4];
+			snprintf(b, sizeof b, "%%%02X", (unsigned char)ch);
+			r += b;
+		} else r += ch;
+	}
+	return r;
+}
+
+// the shortcuts the commands have before any change (a command not seen yet: its shortcut now)
+static void remember_defaults(const std::vector<MenuCmd>& cmds)
+{
+	for (const auto& c : cmds)
+		if (!g_defaultAccels.count(c.path)) g_defaultAccels[c.path] = item_accel(c.item);
+}
+
+// after the menus and plugins are built: remember the defaults, then apply the user's changes
+static void shortcuts_apply()
+{
+	std::vector<MenuCmd> cmds;
+	collect_cmds(g_menuBar, "", cmds);
+	remember_defaults(cmds);
+	GKeyFile* kf = g_key_file_new();
+	if (g_key_file_load_from_file(kf, shortcuts_file().c_str(), G_KEY_FILE_NONE, nullptr)) {
+		// the changes first free their keys, then take them (a swap of two shortcuts works)
+		std::vector<std::pair<GtkWidget*, std::string>> todo;
+		for (const auto& c : cmds) {
+			gchar* v = g_key_file_get_string(kf, "Shortcuts", shortcut_key(c.path).c_str(), nullptr);
+			if (!v) continue;
+			todo.push_back({c.item, v});
+			g_free(v);
+		}
+		for (auto& t : todo) set_item_accel(t.first, "");
+		for (auto& t : todo) if (!t.second.empty()) set_item_accel(t.first, t.second);
+	}
+	g_key_file_free(kf);
+}
+
+static void shortcuts_save(const std::vector<MenuCmd>& cmds)
+{
+	GKeyFile* kf = g_key_file_new();
+	for (const auto& c : cmds) {
+		std::string now = item_accel(c.item);
+		auto d = g_defaultAccels.find(c.path);
+		if (d == g_defaultAccels.end() || d->second == now) continue;
+		g_key_file_set_string(kf, "Shortcuts", shortcut_key(c.path).c_str(), now.c_str());
+	}
+	g_key_file_save_to_file(kf, shortcuts_file().c_str(), nullptr);
+	g_key_file_free(kf);
+}
+
+static std::string accel_label(const std::string& accel)
+{
+	guint k = 0;
+	GdkModifierType m = (GdkModifierType)0;
+	if (!accel.empty()) gtk_accelerator_parse(accel.c_str(), &k, &m);
+	if (!k) return "";
+	gchar* l = gtk_accelerator_get_label(k, m);
+	std::string r = l;
+	g_free(l);
+	return r;
+}
+
+static void cmd_shortcut_mapper()
+{
+	struct Ctx {
+		std::vector<MenuCmd> cmds;
+		GtkListStore* store;
+		GtkWidget* tv;
+		GtkWidget* filter;
+		GtkTreeModel* filtered;
+	};
+	auto* c = new Ctx;
+	collect_cmds(g_menuBar, "", c->cmds);
+	remember_defaults(c->cmds);
+	enum { C_PATH, C_KEY, C_IDX, C_CHANGED };
+	c->store = gtk_list_store_new(4, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_INT, G_TYPE_INT);
+	static void (*refill)(Ctx*) = [](Ctx* c) {
+		gtk_list_store_clear(c->store);
+		for (size_t i = 0; i < c->cmds.size(); ++i) {
+			std::string a = item_accel(c->cmds[i].item);
+			auto d = g_defaultAccels.find(c->cmds[i].path);
+			bool changed = d != g_defaultAccels.end() && d->second != a;
+			GtkTreeIter it;
+			gtk_list_store_append(c->store, &it);
+			gtk_list_store_set(c->store, &it, C_PATH, c->cmds[i].path.c_str(), C_KEY, accel_label(a).c_str(), C_IDX, (int)i,
+			                   C_CHANGED, changed ? PANGO_WEIGHT_BOLD : PANGO_WEIGHT_NORMAL, -1);
+		}
+	};
+	refill(c);
+	GtkWidget* dlg = gtk_dialog_new_with_buttons("Shortcut Mapper", GTK_WINDOW(app.win), GTK_DIALOG_MODAL, "_Close", GTK_RESPONSE_CLOSE, NULL);
+	gtk_window_set_default_size(GTK_WINDOW(dlg), 760, 560);
+	GtkWidget* box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+	gtk_container_set_border_width(GTK_CONTAINER(box), 10);
+	c->filter = gtk_search_entry_new();
+	gtk_entry_set_placeholder_text(GTK_ENTRY(c->filter), "Filter by command or shortcut");
+	gtk_box_pack_start(GTK_BOX(box), c->filter, FALSE, FALSE, 0);
+	c->filtered = gtk_tree_model_filter_new(GTK_TREE_MODEL(c->store), nullptr);
+	gtk_tree_model_filter_set_visible_func(GTK_TREE_MODEL_FILTER(c->filtered), [](GtkTreeModel* m, GtkTreeIter* it, gpointer p) -> gboolean {
+		Ctx* c = static_cast<Ctx*>(p);
+		const char* q = gtk_entry_get_text(GTK_ENTRY(c->filter));
+		if (!q || !*q) return TRUE;
+		gchar* path = nullptr;
+		gchar* key = nullptr;
+		gtk_tree_model_get(m, it, 0, &path, 1, &key, -1);
+		gchar* hay = g_utf8_casefold((std::string(path ? path : "") + "\t" + (key ? key : "")).c_str(), -1);
+		gchar* needle = g_utf8_casefold(q, -1);
+		gboolean hit = strstr(hay, needle) != nullptr;
+		g_free(hay); g_free(needle); g_free(path); g_free(key);
+		return hit;
+	}, c, nullptr);
+	c->tv = gtk_tree_view_new_with_model(c->filtered);
+	GtkCellRenderer* r1 = gtk_cell_renderer_text_new();
+	g_object_set(r1, "ellipsize", PANGO_ELLIPSIZE_MIDDLE, nullptr);   // long plugin commands leave room for the shortcut
+	GtkTreeViewColumn* col1 = gtk_tree_view_column_new_with_attributes("Command", r1, "text", C_PATH, "weight", C_CHANGED, nullptr);
+	gtk_tree_view_column_set_expand(col1, TRUE);
+	gtk_tree_view_column_set_resizable(col1, TRUE);
+	gtk_tree_view_append_column(GTK_TREE_VIEW(c->tv), col1);
+	gtk_tree_view_append_column(GTK_TREE_VIEW(c->tv), gtk_tree_view_column_new_with_attributes("Shortcut", gtk_cell_renderer_text_new(), "text", C_KEY, "weight", C_CHANGED, nullptr));
+	GtkWidget* sw = gtk_scrolled_window_new(nullptr, nullptr);
+	gtk_container_add(GTK_CONTAINER(sw), c->tv);
+	gtk_box_pack_start(GTK_BOX(box), sw, TRUE, TRUE, 0);
+	GtkWidget* row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+	GtkWidget* bMod = gtk_button_new_with_mnemonic("_Modify...");
+	GtkWidget* bClr = gtk_button_new_with_mnemonic("C_lear");
+	GtkWidget* bRst = gtk_button_new_with_mnemonic("_Reset");
+	GtkWidget* bAll = gtk_button_new_with_mnemonic("Reset _All");
+	for (GtkWidget* b : {bMod, bClr, bRst}) gtk_box_pack_start(GTK_BOX(row), b, FALSE, FALSE, 0);
+	gtk_box_pack_end(GTK_BOX(row), bAll, FALSE, FALSE, 0);
+	GtkWidget* note = gtk_label_new("Changed shortcuts are in bold. Double-click a command to change its shortcut.");
+	gtk_style_context_add_class(gtk_widget_get_style_context(note), "dim-label");
+	gtk_label_set_xalign(GTK_LABEL(note), 0);
+	gtk_box_pack_start(GTK_BOX(box), row, FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(box), note, FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(dlg))), box, TRUE, TRUE, 0);
+
+	static int (*selected)(Ctx*) = [](Ctx* c) -> int {
+		GtkTreeModel* m;
+		GtkTreeIter it;
+		if (!gtk_tree_selection_get_selected(gtk_tree_view_get_selection(GTK_TREE_VIEW(c->tv)), &m, &it)) return -1;
+		int i = -1;
+		gtk_tree_model_get(m, &it, 2, &i, -1);
+		return i;
+	};
+	static void (*after)(Ctx*, int) = [](Ctx* c, int keep) {
+		shortcuts_save(c->cmds);
+		refill(c);
+		// keep the command selected
+		GtkTreeIter it;
+		if (gtk_tree_model_get_iter_first(c->filtered, &it)) do {
+			int i = -1;
+			gtk_tree_model_get(c->filtered, &it, 2, &i, -1);
+			if (i == keep) {
+				GtkTreePath* p = gtk_tree_model_get_path(c->filtered, &it);
+				gtk_tree_view_set_cursor(GTK_TREE_VIEW(c->tv), p, nullptr, FALSE);
+				gtk_tree_path_free(p);
+				break;
+			}
+		} while (gtk_tree_model_iter_next(c->filtered, &it));
+	};
+	static void (*modify)(Ctx*) = [](Ctx* c) {
+		int i = selected(c);
+		if (i < 0) return;
+		MenuCmd& mc = c->cmds[(size_t)i];
+		GtkWidget* d = gtk_dialog_new_with_buttons("Change Shortcut", GTK_WINDOW(gtk_widget_get_toplevel(c->tv)), GTK_DIALOG_MODAL,
+		                                           "_Cancel", GTK_RESPONSE_CANCEL, "_OK", GTK_RESPONSE_OK, NULL);
+		GtkWidget* g = gtk_grid_new();
+		gtk_container_set_border_width(GTK_CONTAINER(g), 12);
+		gtk_grid_set_row_spacing(GTK_GRID(g), 8);
+		gtk_grid_set_column_spacing(GTK_GRID(g), 10);
+		GtkWidget* name = gtk_label_new(mc.path.c_str());
+		gtk_label_set_xalign(GTK_LABEL(name), 0);
+		GtkWidget* se = shortcut_entry(item_accel(mc.item));
+		gtk_widget_set_size_request(se, 260, -1);
+		gtk_grid_attach(GTK_GRID(g), name, 0, 0, 2, 1);
+		gtk_grid_attach(GTK_GRID(g), gtk_label_new("Shortcut:"), 0, 1, 1, 1);
+		gtk_grid_attach(GTK_GRID(g), se, 1, 1, 1, 1);
+		gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(d))), g);
+		gtk_widget_show_all(d);
+		gtk_widget_grab_focus(se);
+		while (gtk_dialog_run(GTK_DIALOG(d)) == GTK_RESPONSE_OK) {
+			std::string a = shortcut_entry_get(se);
+			std::string owner = a.empty() ? "" : shortcut_owner(a);
+			if (!owner.empty() && owner != mc.path) {
+				// the other command loses the shortcut, if the user agrees
+				GtkWidget* q = gtk_message_dialog_new(GTK_WINDOW(d), GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION, GTK_BUTTONS_YES_NO,
+				                                      "%s is used by %s.\nMove it to this command?", accel_label(a).c_str(), owner.c_str());
+				int r = gtk_dialog_run(GTK_DIALOG(q));
+				gtk_widget_destroy(q);
+				if (r != GTK_RESPONSE_YES) continue;
+				for (auto& o : c->cmds)
+					if (o.path == owner) set_item_accel(o.item, "");
+			}
+			set_item_accel(mc.item, a);
+			break;
+		}
+		gtk_widget_destroy(d);
+		after(c, i);
+	};
+	g_signal_connect(c->filter, "search-changed", G_CALLBACK(+[](GtkSearchEntry*, gpointer p) {
+		gtk_tree_model_filter_refilter(GTK_TREE_MODEL_FILTER(static_cast<Ctx*>(p)->filtered));
+	}), c);
+	g_signal_connect(c->tv, "row-activated", G_CALLBACK(+[](GtkTreeView*, GtkTreePath*, GtkTreeViewColumn*, gpointer p) { modify(static_cast<Ctx*>(p)); }), c);
+	g_signal_connect(bMod, "clicked", G_CALLBACK(+[](GtkButton*, gpointer p) { modify(static_cast<Ctx*>(p)); }), c);
+	g_signal_connect(bClr, "clicked", G_CALLBACK(+[](GtkButton*, gpointer p) {
+		Ctx* c = static_cast<Ctx*>(p);
+		int i = selected(c);
+		if (i < 0) return;
+		set_item_accel(c->cmds[(size_t)i].item, "");
+		after(c, i);
+	}), c);
+	g_signal_connect(bRst, "clicked", G_CALLBACK(+[](GtkButton*, gpointer p) {
+		Ctx* c = static_cast<Ctx*>(p);
+		int i = selected(c);
+		if (i < 0) return;
+		const std::string& def = g_defaultAccels[c->cmds[(size_t)i].path];
+		std::string owner = def.empty() ? "" : shortcut_owner(def);
+		for (auto& o : c->cmds)
+			if (!owner.empty() && o.path == owner && o.path != c->cmds[(size_t)i].path) set_item_accel(o.item, "");
+		set_item_accel(c->cmds[(size_t)i].item, def);
+		after(c, i);
+	}), c);
+	g_signal_connect(bAll, "clicked", G_CALLBACK(+[](GtkButton*, gpointer p) {
+		Ctx* c = static_cast<Ctx*>(p);
+		for (auto& o : c->cmds) set_item_accel(o.item, "");
+		for (auto& o : c->cmds) set_item_accel(o.item, g_defaultAccels[o.path]);
+		after(c, -1);
+	}), c);
+	gtk_widget_show_all(dlg);
+	gtk_dialog_run(GTK_DIALOG(dlg));
+	gtk_widget_destroy(dlg);
+	g_object_unref(c->filtered);
+	g_object_unref(c->store);
+	delete c;
+}
+
 // ---------------------------------------------------------------- saved macros (Macro menu)
 static GtkWidget* g_macroMenu = nullptr;
 
@@ -3315,6 +3627,7 @@ static void rebuild_macro_menu()
 	for (size_t i = 0; i < g_macros.size(); ++i) {
 		GtkWidget* it = gtk_menu_item_new_with_label(g_macros[i].name.c_str());
 		if (!g_macros[i].accel.empty()) add_accel(it, g_macros[i].accel.c_str(), true);
+		g_object_set_data(G_OBJECT(it), "saved-macro", GINT_TO_POINTER(1));
 		g_signal_connect(it, "activate", G_CALLBACK(run_saved_macro), GINT_TO_POINTER((int)i));
 		gtk_widget_show(it);   // the items only: showing the menu itself would pop it up
 		gtk_menu_shell_append(GTK_MENU_SHELL(g_macroMenu), it);
@@ -3647,6 +3960,7 @@ static GtkWidget* build_menus()
 	check_item(m, "doclist", "Document List", app.set.docList, [](bool on) { app.set.docList = on; doclist_toggle(on); });
 	check_item(m, "funclist", "Function List", app.set.funcList, [](bool on) { app.set.funcList = on; funclist_toggle(on); });
 	check_item(m, "workspace", "Folder as Workspace", app.set.workspace, [](bool on) { app.set.workspace = on; workspace_toggle(on); });
+	item(m, "_Hex View", hex_view, "<Control><Alt><Shift>H");
 	sep(m);
 	sm = submenu(m, "Show Symbol");
 	check_item(sm, "ws", "Show Space and Tab", app.set.showWs, [](bool on) { app.set.showWs = on; for_all_views(); });
@@ -3715,6 +4029,7 @@ static GtkWidget* build_menus()
 
 	m = submenu(bar, "Se_ttings");
 	item(m, "_Preferences...", cmd_prefs);
+	item(m, "_Shortcut Mapper...", cmd_shortcut_mapper);
 	app.themeMenu = submenu(m, "_Themes");
 	item(m, "_Edit Current Theme File", cmd_edit_theme);
 
@@ -3838,6 +4153,7 @@ static void save_session()
 		// unsaved text is kept only with the snapshot on; an empty new document isn't kept
 		bool keepText = snap && !isClone && (untitled ? SS(d->sci, SCI_GETLENGTH) > 0 || doc_modified(d) : doc_modified(d));
 		if (!keepText && !isClone) remove_backup(d);
+		if (d->transient) { remove_backup(d); continue; }   // View > Hex View
 		if (untitled && !keepText && !(isClone && snap)) continue;
 		std::string g = "File" + std::to_string(n);
 		int v = doc_view(d);
@@ -4477,6 +4793,8 @@ static void ensure_window()
 	if (all_docs().empty()) new_doc();
 	gtk_widget_show(app.win);
 	plugins_notify(PEv::Ready, nullptr);
+	// the user's shortcut changes, once every menu is built (plugins rearrange theirs when ready)
+	g_idle_add_full(G_PRIORITY_LOW, [](gpointer) -> gboolean { shortcuts_apply(); return G_SOURCE_REMOVE; }, nullptr, nullptr);
 	plugins_notify(PEv::BufferActivated, current_doc());
 	if (g_getenv("NPP_RUN_PLUGIN_CMD"))
 		g_timeout_add(500, [](gpointer) -> gboolean { plugins_run_by_name(g_getenv("NPP_RUN_PLUGIN_CMD")); return G_SOURCE_REMOVE; }, nullptr);
