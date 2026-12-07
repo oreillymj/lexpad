@@ -56,10 +56,13 @@ and `lexilla/lexers/LexUser.cxx`.
   "save as administrator" via pkexec for protected files
 - Editor right-click menu with Open/Copy Link, zoom level in the status bar, Ctrl+PgUp/PgDn between
   tabs, optional exit when the last tab is closed, default folder for the Open/Save dialogs
+- Settings › Shortcut Mapper (change, clear or reset the shortcut of any menu command, plugin
+  commands included; kept in `~/.lexpad/shortcuts.ini`), View › Hex View (Ctrl+Alt+Shift+H: a
+  read-only dump of the document's bytes as saved)
 
 Not ported: Plugins Admin (Windows plugin DLLs can't run; see Plugins below), Document Map,
 User Defined Language dialog, Style Configurator dialog (themes can be
-edited as XML), Shortcut Mapper and spell-check.
+edited as XML) and spell-check.
 
 ## Plugins
 
@@ -121,7 +124,7 @@ inside).
 ### Version
 
 The package version is the port's version plus the upstream editor's version it is built from, read from
-`PowerEditor/src/resource.h`: e.g. `0.22.0+npp8.9.9.1`. `linux/build.sh version` prints it.
+`PowerEditor/src/resource.h`: e.g. `0.23.0+npp8.9.9.1`. `linux/build.sh version` prints it.
 
 ### GitHub Actions
 
@@ -129,7 +132,7 @@ The package version is the port's version plus the upstream editor's version it 
 - `Linux_packages` (`.github/workflows/linux_packages.yml`): on the `main` branch, the
   all-in-one `.deb` (built on Ubuntu 24.04) and RPMs for Fedora, Rocky Linux 9 and 10, kept as
   the run's artifacts. It installs the `.deb` and checks every plugin loads. Pushing a tag
-  `linux-v<version>` (e.g. `linux-v0.22.0`) also publishes them as a GitHub release.
+  `linux-v<version>` (e.g. `linux-v0.23.0`) also publishes them as a GitHub release.
 - The plugins repository builds its commits into the editor from this branch the same way.
 
 Everything the editor keeps is in one folder, `~/.lexpad/` (the `NPP_HOME` environment

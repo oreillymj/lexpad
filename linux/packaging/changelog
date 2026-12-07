@@ -1,3 +1,13 @@
+lexpad (0.23.0+npp8.9.9.1) noble; urgency=low
+
+  * Settings > Shortcut Mapper: change, clear or reset the shortcut of any
+    menu command (plugin commands included), with clash detection; changes
+    are kept in ~/.lexpad/shortcuts.ini.
+  * View > Hex View (Ctrl+Alt+Shift+H): a read-only tab with the document's
+    bytes as saved (offset, hex, ASCII).
+
+ -- Lexpad <noreply@localhost>  Mon, 07 Dec 2026 20:16:42 +0000
+
 lexpad (0.22.0+npp8.9.9.1) noble; urgency=low
 
   * Edit > Column Editor (Alt+C): inserts text, or a number sequence
