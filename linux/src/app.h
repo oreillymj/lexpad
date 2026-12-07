@@ -119,7 +119,9 @@ struct Doc {
 	GtkWidget* tabLabel = nullptr;
 	std::string path;      // empty for "new N"
 	int newNum = 0;
+	std::string title;     // a new document's tab name after File > Rename (empty: "new N")
 	std::string lang = "normal";
+	bool langDefault = false;   // lang is Preferences > New Document's default, not chosen or detected
 	Enc enc = Enc::UTF8;
 	bool encDirty = false;
 	gint64 mtime = 0;
@@ -153,6 +155,7 @@ struct Settings {
 	// Preferences > New Document
 	int newEol = 2;                  // SC_EOL_LF
 	int newEnc = 1;                  // (int)Enc::UTF8
+	std::string newLang = "normal";  // Preferences > New Document > Default language
 	// Preferences > Backup: session snapshot (unsaved tabs are kept across restarts)
 	bool snapshot = true;
 	int snapshotSeconds = 7;
@@ -269,6 +272,7 @@ void sync_scroll(Doc* d);           // keep the other view in step (View > Synch
 Doc* open_file(const std::string& path, bool reportErrors = true);
 bool save_doc(Doc* d, bool saveAs);
 std::string doc_title(Doc* d);
+void results_copy_lines();          // Search results: copy the selected found lines
 bool doc_modified(Doc* d);
 void update_tab(Doc* d);
 void update_title();
@@ -288,6 +292,7 @@ void editor_set_check_quietly(GtkWidget* item, bool on);  // change a check mark
 
 // plugins.cpp (Notepad++ plugin host); events are sent to plugins as NPPN_* notifications
 enum class PEv { Ready, BufferActivated, FileBeforeOpen, FileOpened, FileBeforeSave, FileSaved, FileBeforeClose, FileClosed,
+                 FileBeforeRename, FileRenamed, FileRenameCancel,
                  LangChanged, StylesUpdated, BeforeShutdown, CancelShutdown, Shutdown };
 void plugins_load(GtkWidget* pluginsMenu);
 bool plugins_active();

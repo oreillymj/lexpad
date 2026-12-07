@@ -20,8 +20,8 @@ and `lexilla/lexers/LexUser.cxx`.
 ## Features
 
 - Tabs (reorderable, middle-click close, context menu), session restore, recent files,
-  restore closed file (Ctrl+Shift+T), single instance (`lexpad file` opens a tab in the
-  running window; `-multiInst` for a separate one; `-nosession`; `-openSession FILE`),
+  restore closed file (Ctrl+Shift+T), File › Rename, single instance (`lexpad file` opens a tab in the
+  running window; `-multiInst` for a separate one; `-nosession`; `-openSession FILE`; `-nLINE`, `-cCOLUMN`),
   File › Load/Save Session (the upstream editor's session files)
 - Syntax highlighting for ~90 languages, auto-detection by extension / shebang, Language menu
 - All of the upstream editor's themes (Settings › Themes); dark themes switch menus/dialogs/icons to dark;
@@ -31,11 +31,12 @@ and `lexilla/lexers/LexUser.cxx`.
   Style All Occurrences of Token, brace matching, indent guides, vertical edges, padding,
   Distraction Free mode, word wrap, whitespace/EOL display, zoom, Edit › Insert › Date Time
 - Large file restriction (Preferences › Performance)
-- Multi-caret editing, column selection (Alt+drag, Alt+Shift+arrows)
+- Multi-caret editing, column selection (Alt+drag, Alt+Shift+arrows), Edit › Multi-select All /
+  Multi-select Next (Ctrl+Shift+D)
 - Find / Replace / Find in Files / Mark dialog: Normal, Extended (`\n \t \xNN \uNNNN`) and
   regular-expression (PCRE, `$1`/`\1` back-references, ". matches newline") modes,
   whole word, case, wrap, in-selection, count, Replace All in all open documents,
-  results panel (F7) with double-click navigation
+  results panel (F7) with double-click navigation and a right-click menu (copy lines or paths)
 - Encodings: ANSI (Windows-1252), UTF-8, UTF-8-BOM, UTF-16 LE/BE BOM, auto-detected and preserved
 - EOL detection/conversion (CRLF / LF / CR)
 - Line operations (duplicate, delete, move, join, sort, remove duplicates/empty, reverse),
@@ -110,7 +111,7 @@ inside).
 ### Version
 
 The package version is the port's version plus the upstream editor's version it is built from, read from
-`PowerEditor/src/resource.h`: e.g. `0.18.0+npp8.9.9.1`. `linux/build.sh version` prints it.
+`PowerEditor/src/resource.h`: e.g. `0.19.0+npp8.9.9.1`. `linux/build.sh version` prints it.
 
 ### GitHub Actions
 
@@ -118,7 +119,7 @@ The package version is the port's version plus the upstream editor's version it 
 - `Linux_packages` (`.github/workflows/linux_packages.yml`): on the `main` branch, the
   all-in-one `.deb` (built on Ubuntu 24.04) and RPMs for Fedora, Rocky Linux 9 and 10, kept as
   the run's artifacts. It installs the `.deb` and checks every plugin loads. Pushing a tag
-  `linux-v<version>` (e.g. `linux-v0.18.0`) also publishes them as a GitHub release.
+  `linux-v<version>` (e.g. `linux-v0.19.0`) also publishes them as a GitHub release.
 - The plugins repository builds its commits into the editor from this branch the same way.
 
 Everything the editor keeps is in one folder, `~/.lexpad/` (the `NPP_HOME` environment

@@ -1,6 +1,6 @@
 # RPM spec for Fedora / Rocky Linux / RHEL. Built by tools/build-rpm.sh, which passes
-#   --define "pkgver 0.18.0" --define "upstreamver 8.9.9.1"
-%{!?pkgver: %global pkgver 0.18.0}
+#   --define "pkgver 0.19.0" --define "upstreamver 8.9.9.1"
+%{!?pkgver: %global pkgver 0.19.0}
 %{!?upstreamver: %global upstreamver 8.9.9.1}
 # --without plugins: the editor alone, without the bundled plugins
 %bcond_without plugins
@@ -88,6 +88,13 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.oreillymj.L
 %{_prefix}/lib/%{name}/
 
 %changelog
+* Mon Dec 07 2026 Lexpad <noreply@localhost> - 0.19.0-1.npp8.9.9.1
+- Edit > Multi-select All / Multi-select Next (Ctrl+Shift+D: next, match case), undo and skip
+- File > Rename: moves the file on disk; renames a new document's tab
+- Command line -nLINE and -cCOLUMN, also passed to a running window
+- Preferences > New Document > Default language
+- Search results: right-click menu (copy lines or pathnames, open files, fold, select, clear), several results selectable
+
 * Sun Dec 06 2026 Lexpad <noreply@localhost> - 0.18.0-1.npp8.9.9.1
 - Renamed Lexpad (package, command and app id lexpad / io.github.oreillymj.Lexpad); replaces notepadpp-linux
 - Settings move from ~/.notepadpp-linux to ~/.lexpad the first time it starts

@@ -189,7 +189,7 @@ static void load_settings()
 		gs("theme", s.theme); gs("font", s.font); gi("winW", s.winW); gi("winH", s.winH); gb("maximized", s.maximized);
 		gs("fifFilters", s.fifFilters); gs("runCmd", s.runCmd);
 		gl("recent", s.recent); gl("find", s.findHist); gl("replace", s.replHist); gl("dirs", s.dirHist);
-		gi("newEol", s.newEol); gi("newEnc", s.newEnc);
+		gi("newEol", s.newEol); gi("newEnc", s.newEnc); gs("newLang", s.newLang);
 		gi("autocStatus", s.autocStatus); gi("autocFromLen", s.autocFromLen); gb("autocBrief", s.autocBrief);
 		gb("funcParams", s.funcParams); gb("autocUseTab", s.autocUseTab); gb("autocUseEnter", s.autocUseEnter);
 		gb("autocIgnoreNumbers", s.autocIgnoreNumbers);
@@ -266,7 +266,7 @@ static void save_settings()
 	sb("alwaysOnTop", s.alwaysOnTop); sb("showToolbar", s.showToolbar);
 	ss("theme", s.theme); ss("font", s.font); si("winW", s.winW); si("winH", s.winH); sb("maximized", s.maximized);
 	ss("fifFilters", s.fifFilters); ss("runCmd", s.runCmd);
-	si("newEol", s.newEol); si("newEnc", s.newEnc);
+	si("newEol", s.newEol); si("newEnc", s.newEnc); ss("newLang", s.newLang);
 	si("autocStatus", s.autocStatus); si("autocFromLen", s.autocFromLen); sb("autocBrief", s.autocBrief);
 	sb("funcParams", s.funcParams); sb("autocUseTab", s.autocUseTab); sb("autocUseEnter", s.autocUseEnter);
 	sb("autocIgnoreNumbers", s.autocIgnoreNumbers);
@@ -369,7 +369,11 @@ std::vector<Doc*> all_docs()
 	return v;
 }
 
-std::string doc_title(Doc* d) { return d->path.empty() ? "new " + std::to_string(d->newNum) : basename_of(d->path); }
+std::string doc_title(Doc* d)
+{
+	if (!d->path.empty()) return basename_of(d->path);
+	return d->title.empty() ? "new " + std::to_string(d->newNum) : d->title;
+}
 bool doc_modified(Doc* d) { return SS(d->sci, SCI_GETMODIFY) || d->encDirty; }
 
 // Another tab showing the same Scintilla document ("Clone to Other View")
@@ -571,6 +575,7 @@ static Doc* make_doc(int v, Doc* shareDocOf)
 	d->sci = scintilla_new();
 	g_object_set_data(G_OBJECT(d->sci), "doc", d);
 	d->newNum = shareDocOf ? shareDocOf->newNum : next_new_num();
+	d->title = shareDocOf ? shareDocOf->title : "";
 	if (shareDocOf) SS(d->sci, SCI_SETDOCPOINTER, 0, SS(shareDocOf->sci, SCI_GETDOCPOINTER));
 	// a clone shares the document: keep its line ending (setup_editor sets the new-document default)
 	sptr_t sharedEol = shareDocOf ? SS(shareDocOf->sci, SCI_GETEOLMODE) : -1;
@@ -600,7 +605,10 @@ static Doc* make_doc(int v, Doc* shareDocOf)
 		apply_language(d, shareDocOf->lang);
 		update_number_margin(d, true);
 	} else {
-		apply_language(d, "normal");
+		// Preferences > New Document > Default language
+		std::string nl = lang_info(app.set.newLang) ? app.set.newLang : "normal";
+		apply_language(d, nl);
+		d->langDefault = nl != "normal";
 		apply_change_history(d);
 	}
 	app.activeView = v;
@@ -704,6 +712,8 @@ Doc* open_file(const std::string& rawPath, bool reportErrors)
 	// Preferences > Performance > Large File Restriction: no syntax highlighting (and the restricted features)
 	d->large = app.set.largeRestrict && (gint64)len >= (gint64)app.set.largeMB * 1024 * 1024;
 	apply_language(d, d->large ? "normal" : detect_language(path, buf ? buf : "", len));
+	d->langDefault = false;
+	d->title.clear();
 	if (d->large && app.set.largeNoWrap && app.set.wordWrap) set_check("wrap", false);
 	g_free(buf);
 	if (access(path.c_str(), W_OK) != 0) {
@@ -828,12 +838,14 @@ bool save_doc(Doc* d, bool saveAs)
 	d->mtime = file_mtime(d->path);
 	d->diskMissing = false;
 	if (renamed) {
-		if (d->lang == "normal") {
+		// a new document's language follows the file name, unless it was chosen in the Language menu
+		if (d->lang == "normal" || d->langDefault) {
 			std::string l = detect_language(d->path, t, std::min<gsize>(SS(d->sci, SCI_GETLENGTH), 200));
-			if (l != "normal") apply_language(d, l);
+			if (l != "normal" && l != d->lang) apply_language(d, l);
 		}
 		add_recent(d->path);
 	}
+	d->langDefault = false;
 	update_tab(d);
 	update_title();
 	if (d->path == app.theme.path) {
@@ -1030,6 +1042,144 @@ static void cmd_trash()
 	else error_box(std::string("Cannot move the file to the Trash: ") + (e ? e->message : ""));
 	g_clear_error(&e);
 	g_object_unref(f);
+}
+
+// File > Rename: a file on disk is moved to the chosen name (the tab follows); a new document's
+// tab gets the name (as Notepad++)
+static bool rename_tab(Doc* d)
+{
+	GtkWidget* dlg = gtk_dialog_new_with_buttons("Rename Current Tab", GTK_WINDOW(app.win), GTK_DIALOG_MODAL, "_Cancel", GTK_RESPONSE_CANCEL,
+	                                             "_OK", GTK_RESPONSE_OK, NULL);
+	gtk_dialog_set_default_response(GTK_DIALOG(dlg), GTK_RESPONSE_OK);
+	GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+	gtk_container_set_border_width(GTK_CONTAINER(box), 10);
+	gtk_box_pack_start(GTK_BOX(box), gtk_label_new("New name:"), FALSE, FALSE, 0);
+	GtkWidget* entry = gtk_entry_new();
+	gtk_entry_set_text(GTK_ENTRY(entry), doc_title(d).c_str());
+	gtk_entry_set_activates_default(GTK_ENTRY(entry), TRUE);
+	gtk_entry_set_width_chars(GTK_ENTRY(entry), 32);
+	gtk_box_pack_start(GTK_BOX(box), entry, TRUE, TRUE, 0);
+	gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dlg))), box);
+	gtk_widget_show_all(dlg);
+	bool done = false;
+	while (!done && gtk_dialog_run(GTK_DIALOG(dlg)) == GTK_RESPONSE_OK) {
+		std::string name = gtk_entry_get_text(GTK_ENTRY(entry));
+		name.erase(0, name.find_first_not_of(" \t"));
+		name.erase(name.find_last_not_of(" \t") + 1);
+		if (name.empty() || name.find('/') != std::string::npos) { error_box("The name can't be empty or contain \"/\"."); continue; }
+		if (name == doc_title(d)) break;
+		bool taken = false;
+		for (Doc* x : all_docs())
+			if (x != d && x != clone_of(d) && doc_title(x) == name) taken = true;
+		if (taken) { error_box("Another tab is already named \"" + name + "\"."); continue; }
+		plugins_notify(PEv::FileBeforeRename, d);
+		d->title = name;
+		if (Doc* c = clone_of(d)) { c->title = name; update_tab(c); }
+		update_tab(d);
+		update_title();
+		plugins_notify(PEv::FileRenamed, d);
+		done = true;
+	}
+	gtk_widget_destroy(dlg);
+	return done;
+}
+
+static void cmd_rename()
+{
+	Doc* d = cur();
+	if (!d) return;
+	if (d->path.empty()) { rename_tab(d); return; }
+	if (!g_file_test(d->path.c_str(), G_FILE_TEST_EXISTS)) {
+		error_box("\"" + d->path + "\" no longer exists. Use Save As to save it under a new name.");
+		return;
+	}
+	GtkWidget* dlg = gtk_file_chooser_dialog_new("Rename", GTK_WINDOW(app.win), GTK_FILE_CHOOSER_ACTION_SAVE, "_Cancel", GTK_RESPONSE_CANCEL,
+	                                             "_Rename", GTK_RESPONSE_ACCEPT, NULL);
+	gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(dlg), TRUE);
+	gtk_file_chooser_set_filename(GTK_FILE_CHOOSER(dlg), d->path.c_str());
+	std::string np;
+	if (gtk_dialog_run(GTK_DIALOG(dlg)) == GTK_RESPONSE_ACCEPT) {
+		gchar* f = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dlg));
+		if (f) np = abs_path(f);
+		g_free(f);
+	}
+	gtk_widget_destroy(dlg);
+	if (np.empty() || np == d->path) return;
+	for (Doc* x : all_docs())
+		if (x->path == np) { error_box("\"" + np + "\" is open in another tab. Close it first."); return; }
+	plugins_notify(PEv::FileBeforeRename, d);
+	GFile* src = g_file_new_for_path(d->path.c_str());
+	GFile* dst = g_file_new_for_path(np.c_str());
+	GError* e = nullptr;
+	// the dialog has already asked before replacing an existing file
+	bool ok = g_file_move(src, dst, (GFileCopyFlags)(G_FILE_COPY_OVERWRITE | G_FILE_COPY_ALL_METADATA), nullptr, nullptr, nullptr, &e);
+	g_object_unref(src);
+	g_object_unref(dst);
+	if (!ok) {
+		error_box("Cannot rename \"" + d->path + "\":\n" + (e ? e->message : ""));
+		g_clear_error(&e);
+		plugins_notify(PEv::FileRenameCancel, d);
+		return;
+	}
+	std::string oldExt = d->path.substr(d->path.find_last_of("/.") == std::string::npos ? d->path.size() : d->path.find_last_of("/."));
+	d->path = np;
+	d->mtime = file_mtime(np);
+	d->diskMissing = false;
+	// another extension: the language follows it, unless it was chosen in the Language menu
+	std::string newExt = np.substr(np.find_last_of("/.") == std::string::npos ? np.size() : np.find_last_of("/."));
+	if (newExt != oldExt && !d->large) {
+		const char* t = (const char*)SS(d->sci, SCI_GETCHARACTERPOINTER);
+		std::string l = detect_language(np, t, std::min<gsize>(SS(d->sci, SCI_GETLENGTH), 200));
+		if (l != d->lang) { apply_language(d, l); doc_lang_changed(d); }
+	}
+	add_recent(np);
+	sync_clone(d);
+	update_tab(d);
+	update_title();
+	plugins_notify(PEv::FileRenamed, d);
+}
+
+// Edit > Multi-select All / Next (as Notepad++): adds the occurrences of the selection, or of the
+// word at the caret, as more selections. `flags`: SCFIND_MATCHCASE and/or SCFIND_WHOLEWORD.
+static int g_multiSelectFlags = 0;
+static void cmd_multiselect(bool all, int flags)
+{
+	Doc* d = cur();
+	if (!d) return;
+	GtkWidget* s = d->sci;
+	g_multiSelectFlags = flags;
+	if (all && SS(s, SCI_GETSELECTIONSTART) == SS(s, SCI_GETSELECTIONEND)) {
+		// an empty main selection would make SCI_MULTIPLESELECTADDEACH loop: select the word first
+		sptr_t p = SS(s, SCI_GETCURRENTPOS);
+		sptr_t a = SS(s, SCI_WORDSTARTPOSITION, p, 1), b = SS(s, SCI_WORDENDPOSITION, p, 1);
+		if (a == b) return;
+		SS(s, SCI_SETSEL, a, b);
+	}
+	SS(s, SCI_TARGETWHOLEDOCUMENT);
+	SS(s, SCI_SETSEARCHFLAGS, flags);
+	SS(s, all ? SCI_MULTIPLESELECTADDEACH : SCI_MULTIPLESELECTADDNEXT);
+	SS(s, SCI_SCROLLRANGE, SS(s, SCI_GETSELECTIONNCARET, SS(s, SCI_GETMAINSELECTION)), SS(s, SCI_GETSELECTIONNANCHOR, SS(s, SCI_GETMAINSELECTION)));
+}
+
+static void cmd_multiselect_undo()
+{
+	Doc* d = cur();
+	if (!d) return;
+	sptr_t n = SS(d->sci, SCI_GETSELECTIONS);
+	if (n > 1) SS(d->sci, SCI_DROPSELECTIONN, n - 1);
+}
+
+static void cmd_multiselect_skip()
+{
+	Doc* d = cur();
+	if (!d) return;
+	GtkWidget* s = d->sci;
+	SS(s, SCI_TARGETWHOLEDOCUMENT);
+	SS(s, SCI_SETSEARCHFLAGS, g_multiSelectFlags);   // as the last Multi-select command
+	SS(s, SCI_MULTIPLESELECTADDNEXT);
+	sptr_t n = SS(s, SCI_GETSELECTIONS);
+	if (n > 1) SS(s, SCI_DROPSELECTIONN, n - 2);
+	SS(s, SCI_SCROLLRANGE, SS(s, SCI_GETSELECTIONNCARET, SS(s, SCI_GETMAINSELECTION)), SS(s, SCI_GETSELECTIONNANCHOR, SS(s, SCI_GETMAINSELECTION)));
 }
 
 static void cmd_open_folder()
@@ -1824,6 +1974,18 @@ static void cmd_prefs()
 	page("New Document");
 	GtkWidget* neol = combo("Line ending:", { "Windows (CR LF)", "Macintosh (CR)", "Unix (LF)" }, st.newEol);
 	GtkWidget* nenc = combo("Encoding:", { "ANSI", "UTF-8", "UTF-8 with BOM", "UTF-16 LE BOM", "UTF-16 BE BOM" }, st.newEnc);
+	label("Default language:");
+	GtkWidget* nlang = gtk_combo_box_text_new();
+	{
+		gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(nlang), "normal", "None (Normal Text)");
+		std::vector<const LangInfo*> v;
+		for (const auto& l : lang_table())
+			if (strcmp(l.name, "normal") != 0 && (lang_def(l.name) || !strcmp(l.lexer, "null"))) v.push_back(&l);
+		std::sort(v.begin(), v.end(), [](const LangInfo* a, const LangInfo* b) { return g_ascii_strcasecmp(a->shortName, b->shortName) < 0; });
+		for (const LangInfo* l : v) gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(nlang), l->name, l->shortName);
+		if (!gtk_combo_box_set_active_id(GTK_COMBO_BOX(nlang), st.newLang.c_str())) gtk_combo_box_set_active(GTK_COMBO_BOX(nlang), 0);
+	}
+	gtk_grid_attach(GTK_GRID(g), nlang, 1, r++, 1, 1);
 
 	page("Backup");
 	GtkWidget* snap = chkw("Enable session snapshot and periodic backup", st.snapshot);
@@ -2228,6 +2390,7 @@ static void cmd_prefs()
 		st.langIndent = ist->work;
 		st.newEol = std::max(0, gtk_combo_box_get_active(GTK_COMBO_BOX(neol)));
 		st.newEnc = std::max(0, gtk_combo_box_get_active(GTK_COMBO_BOX(nenc)));
+		if (const gchar* id = gtk_combo_box_get_active_id(GTK_COMBO_BOX(nlang))) st.newLang = id;
 		st.snapshot = on(snap);
 		st.snapshotSeconds = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(snapSecs));
 		restart_snapshot_timer();
@@ -2447,6 +2610,7 @@ static void on_lang(GtkMenuItem*, gpointer p)
 {
 	if (Doc* d = cur()) {
 		apply_language(d, static_cast<const LangInfo*>(p)->name);
+		d->langDefault = false;
 		doc_lang_changed(d);
 	}
 }
@@ -2468,6 +2632,17 @@ bool app_menu_command(int idm)
 	Doc* d = cur();
 	switch (idm) {
 	case IDM_FILE_NEW: new_doc(); return true;
+	case IDM_FILE_RENAME: cmd_rename(); return true;
+	case IDM_EDIT_MULTISELECTALL: cmd_multiselect(true, 0); return true;
+	case IDM_EDIT_MULTISELECTALLMATCHCASE: cmd_multiselect(true, SCFIND_MATCHCASE); return true;
+	case IDM_EDIT_MULTISELECTALLWHOLEWORD: cmd_multiselect(true, SCFIND_WHOLEWORD); return true;
+	case IDM_EDIT_MULTISELECTALLMATCHCASEWHOLEWORD: cmd_multiselect(true, SCFIND_MATCHCASE | SCFIND_WHOLEWORD); return true;
+	case IDM_EDIT_MULTISELECTNEXT: cmd_multiselect(false, 0); return true;
+	case IDM_EDIT_MULTISELECTNEXTMATCHCASE: cmd_multiselect(false, SCFIND_MATCHCASE); return true;
+	case IDM_EDIT_MULTISELECTNEXTWHOLEWORD: cmd_multiselect(false, SCFIND_WHOLEWORD); return true;
+	case IDM_EDIT_MULTISELECTNEXTMATCHCASEWHOLEWORD: cmd_multiselect(false, SCFIND_MATCHCASE | SCFIND_WHOLEWORD); return true;
+	case IDM_EDIT_MULTISELECTUNDO: cmd_multiselect_undo(); return true;
+	case IDM_EDIT_MULTISELECTSSKIP: cmd_multiselect_skip(); return true;
 	case IDM_FILE_OPEN: cmd_open(); return true;
 	case IDM_FILE_RELOAD: cmd_reload(); return true;
 	case IDM_FILE_SAVE: return d && save_doc(d, false);
@@ -2548,7 +2723,7 @@ static void build_language_menu(GtkWidget* m)
 	item(um, "Open User Defined Language Folder...", cmd_udl_folder);
 	item(um, "Reload User Defined Languages", cmd_udl_reload);
 	sep(um);
-	item(um, "Notepad++ User Defined Languages Collection", [] {
+	item(um, "User Defined Languages Collection (GitHub)", [] {
 		g_app_info_launch_default_for_uri("https://github.com/notepad-plus-plus/userDefinedLanguages", nullptr, nullptr);
 	});
 	for (const auto& u : app.udls) {
@@ -2860,6 +3035,7 @@ static GtkWidget* build_menus()
 	item(m, "_Close", [] { close_doc(cur()); }, "<Control>W");
 	item(m, "Clos_e All", [] { cmd_close_all(false); }, "<Control><Shift>W");
 	item(m, "Close All BUT Current Document", [] { cmd_close_all(true); });
+	item(m, "Rename...", cmd_rename);
 	item(m, "Move to Trash", cmd_trash);
 	sep(m);
 	item(m, "_Print...", [] { print_doc(cur(), nullptr); }, "<Control>P");
@@ -2887,6 +3063,19 @@ static GtkWidget* build_menus()
 	item(m, "_Paste", [] { sci_cmd(SCI_PASTE); }, "<Control>V");
 	item(m, "_Delete", [] { sci_cmd(SCI_CLEAR); });
 	item(m, "Select A_ll", [] { sci_cmd(SCI_SELECTALL); }, "<Control>A");
+	sep(m);
+	GtkWidget* ms = submenu(m, "Multi-select All");
+	item(ms, "Ignore Case and Whole Word", [] { cmd_multiselect(true, 0); });
+	item(ms, "Match Case Only", [] { cmd_multiselect(true, SCFIND_MATCHCASE); });
+	item(ms, "Match Whole Word Only", [] { cmd_multiselect(true, SCFIND_WHOLEWORD); });
+	item(ms, "Match Case and Whole Word", [] { cmd_multiselect(true, SCFIND_MATCHCASE | SCFIND_WHOLEWORD); });
+	ms = submenu(m, "Multi-select Next");
+	item(ms, "Ignore Case and Whole Word", [] { cmd_multiselect(false, 0); });
+	item(ms, "Match Case Only", [] { cmd_multiselect(false, SCFIND_MATCHCASE); }, "<Control><Shift>D");
+	item(ms, "Match Whole Word Only", [] { cmd_multiselect(false, SCFIND_WHOLEWORD); });
+	item(ms, "Match Case and Whole Word", [] { cmd_multiselect(false, SCFIND_MATCHCASE | SCFIND_WHOLEWORD); });
+	item(m, "Undo the Latest Added Multi-Select", cmd_multiselect_undo);
+	item(m, "Skip Current & Go to Next Multi-select", cmd_multiselect_skip);
 	sep(m);
 	GtkWidget* sm = submenu(m, "_Insert");
 	item(sm, "Date Time (short)", [] { insert_date_time(0); });
@@ -3174,6 +3363,7 @@ static void save_session()
 		if (d == c) curIdx = n;
 		if (d == viewCur[v]) viewCurIdx[v] = n;
 		if (untitled) g_key_file_set_integer(kf, g.c_str(), "untitled", d->newNum);
+		if (untitled && !d->title.empty()) g_key_file_set_string(kf, g.c_str(), "title", d->title.c_str());
 		else g_key_file_set_string(kf, g.c_str(), "path", d->path.c_str());
 		if (keepText) {
 			g_key_file_set_string(kf, g.c_str(), "backup", write_backup(d).c_str());
@@ -3241,6 +3431,7 @@ static void restore_session()
 				if (!haveBackup || !untitled) { g_free(btext); continue; }
 				d = make_doc(view, nullptr);
 				d->newNum = untitled;
+				if (gchar* t = g_key_file_get_string(kf, g.c_str(), "title", nullptr)) { d->title = t; g_free(t); }
 			}
 			else {
 				// a file in both views was a clone
@@ -3589,6 +3780,12 @@ static void build_window()
 			if (!d || !(SS(d->sci, SCI_AUTOCACTIVE) || SS(d->sci, SCI_CALLTIPACTIVE))) { set_distraction_free(false); return TRUE; }
 		}
 		if (plugins_plain_shortcut(e)) return TRUE;
+		// Ctrl+C in the search results copies the selected found lines (before Edit > Copy's shortcut)
+		if (gtk_window_get_focus(GTK_WINDOW(app.win)) == app.resultsView && (e->state & GDK_CONTROL_MASK) &&
+		    (e->keyval == GDK_KEY_c || e->keyval == GDK_KEY_C || e->keyval == GDK_KEY_Insert)) {
+			results_copy_lines();
+			return TRUE;
+		}
 		if ((e->state & GDK_CONTROL_MASK) && (e->keyval == GDK_KEY_Tab || e->keyval == GDK_KEY_ISO_Left_Tab || e->keyval == GDK_KEY_KP_Tab)) {
 			GtkWidget* nb = view_notebook(active_view());   // tabs of the active view
 			int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(nb));
@@ -3772,12 +3969,37 @@ static void on_activate(GApplication*, gpointer)
 	gtk_window_present(GTK_WINDOW(app.win));
 }
 
-static void on_open(GApplication*, GFile** files, gint n, const gchar*, gpointer)
+// -nLINE / -cCOLUMN from the command line, as the "open" hint "goto:LINE:COLUMN" (0 = not given).
+// The first instance gets no hint from GApplication for its own command line, so it keeps it here.
+static std::string g_startHint;
+
+static void goto_line_column(Doc* d, long line, long col)
+{
+	if (!d || (line <= 0 && col <= 0)) return;
+	sptr_t l = std::min<sptr_t>(std::max(1L, line) - 1, SS(d->sci, SCI_GETLINECOUNT) - 1);
+	sptr_t pos = col > 0 ? SS(d->sci, SCI_FINDCOLUMN, l, col - 1) : SS(d->sci, SCI_POSITIONFROMLINE, l);
+	SS(d->sci, SCI_ENSUREVISIBLEENFORCEPOLICY, l);
+	SS(d->sci, SCI_GOTOPOS, pos);
+	// a window that was just shown may not have its size yet: scroll again once it has
+	g_idle_add([](gpointer id) -> gboolean {
+		for (Doc* x : all_docs())
+			if (x->bufId == GPOINTER_TO_INT(id) && x == current_doc()) SS(x->sci, SCI_SCROLLCARET);
+		return G_SOURCE_REMOVE;
+	}, GINT_TO_POINTER(d->bufId));
+}
+
+static void on_open(GApplication*, GFile** files, gint n, const gchar* hint, gpointer)
 {
 	ensure_window();
+	std::string h = hint && *hint ? hint : g_startHint;
+	g_startHint.clear();
+	long line = 0, col = 0;
+	if (h.compare(0, 5, "goto:") == 0) sscanf(h.c_str() + 5, "%ld:%ld", &line, &col);
 	for (gint i = 0; i < n; ++i) {
 		gchar* p = g_file_get_path(files[i]);
-		if (p) { open_file(p); g_free(p); }
+		if (!p) continue;
+		goto_line_column(open_file(p), line, col);
+		g_free(p);
 	}
 	gtk_window_present(GTK_WINDOW(app.win));
 }
@@ -3829,16 +4051,19 @@ int main(int argc, char** argv)
 		return 0;
 	}
 	if (argc == 2 && (!strcmp(argv[1], "--help") || !strcmp(argv[1], "-h"))) {
-		printf("Usage: lexpad [-multiInst] [-nosession] [-openSession SESSIONFILE] [FILE...]\n");
+		printf("Usage: lexpad [-multiInst] [-nosession] [-openSession SESSIONFILE] [-nLINE] [-cCOLUMN] [FILE...]\n");
 		return 0;
 	}
 	bool multi = false;
 	std::vector<char*> args{argv[0]};
 	std::vector<std::string> sessionFiles;
+	long gotoLine = 0, gotoCol = 0;
 	for (int i = 1; i < argc; ++i) {
 		if (!strcmp(argv[i], "-multiInst") || !strcmp(argv[i], "--new-instance")) multi = true;
 		else if (!strcmp(argv[i], "-nosession")) app.noSession = true;
 		else if (!strcmp(argv[i], "-openSession") && i + 1 < argc) sessionFiles.push_back(argv[++i]);
+		else if ((argv[i][0] == '-' && (argv[i][1] == 'n' || argv[i][1] == 'c')) && argv[i][2] && strspn(argv[i] + 2, "0123456789") == strlen(argv[i] + 2))
+			(argv[i][1] == 'n' ? gotoLine : gotoCol) = atol(argv[i] + 2);
 		else args.push_back(argv[i]);
 	}
 	init_data();
@@ -3856,6 +4081,21 @@ int main(int argc, char** argv)
 	app.gapp = gtk_application_new(APP_ID, fl);
 	g_signal_connect(app.gapp, "activate", G_CALLBACK(on_activate), nullptr);
 	g_signal_connect(app.gapp, "open", G_CALLBACK(on_open), nullptr);
+	if (gotoLine > 0 || gotoCol > 0) {
+		std::string hint = "goto:" + std::to_string(gotoLine) + ":" + std::to_string(gotoCol);
+		if (g_application_register(G_APPLICATION(app.gapp), nullptr, nullptr) && g_application_get_is_remote(G_APPLICATION(app.gapp))) {
+			// a running instance opens the files: pass it the line and column with them
+			std::vector<GFile*> files;
+			for (size_t i = 1; i + 1 < args.size(); ++i) files.push_back(g_file_new_for_commandline_arg(args[i]));
+			if (files.empty()) g_application_activate(G_APPLICATION(app.gapp));
+			else g_application_open(G_APPLICATION(app.gapp), files.data(), (gint)files.size(), hint.c_str());
+			for (GFile* f : files) g_object_unref(f);
+			// the call goes over D-Bus: send it before exiting
+			if (GDBusConnection* c = g_application_get_dbus_connection(G_APPLICATION(app.gapp))) g_dbus_connection_flush_sync(c, nullptr, nullptr);
+			return 0;   // not unreferenced: GLib warns when a registered application is freed outside g_application_run()
+		}
+		g_startHint = hint;
+	}
 	int st = g_application_run(G_APPLICATION(app.gapp), (int)args.size() - 1, args.data());
 	g_object_unref(app.gapp);
 	return st;

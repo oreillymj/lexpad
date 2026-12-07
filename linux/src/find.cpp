@@ -388,7 +388,8 @@ static void on_mark_all()
 }
 
 // ---------------------------------------------------------------- results panel
-enum { RC_TEXT, RC_KEY, RC_LINE, RC_COL, RC_LEN, RC_N };
+// RC_PLAIN: a found line's whole text (what Copy Selected Line(s) copies)
+enum { RC_TEXT, RC_KEY, RC_LINE, RC_COL, RC_LEN, RC_PLAIN, RC_N };
 
 static std::string esc(const std::string& s)
 {
@@ -453,7 +454,8 @@ static void add_file_results(GtkTreeIter* parent, const std::string& key, const 
 			GtkTreeIter lit;
 			gtk_tree_store_append(app.resultsStore, &lit, &fit);
 			gtk_tree_store_set(app.resultsStore, &lit, RC_TEXT, m.c_str(), RC_KEY, key.c_str(), RC_LINE, lh.line,
-			                   RC_COL, (gint64)(first.first - lh.lineStart), RC_LEN, (int)(first.second - first.first), -1);
+			                   RC_COL, (gint64)(first.first - lh.lineStart), RC_LEN, (int)(first.second - first.first),
+			                   RC_PLAIN, std::string(text + lh.lineStart, le - lh.lineStart).c_str(), -1);
 		}
 	}
 }
@@ -671,6 +673,145 @@ static void on_result_activated(GtkTreeView*, GtkTreePath* path, GtkTreeViewColu
 	goto_line_col(d, line, col, len);
 }
 
+// ---------------------------------------------------------------- results context menu (as Notepad++)
+// The rows to act on, in order: the selected ones and everything under a selected search or file
+static void collect_rows(GtkTreeModel* m, GtkTreeIter* parent, bool inherited, std::vector<GtkTreeIter>& out)
+{
+	GtkTreeSelection* sel = gtk_tree_view_get_selection(GTK_TREE_VIEW(app.resultsView));
+	GtkTreeIter it;
+	if (!gtk_tree_model_iter_children(m, &it, parent)) return;
+	do {
+		bool on = inherited || gtk_tree_selection_iter_is_selected(sel, &it);
+		if (on) out.push_back(it);
+		collect_rows(m, &it, on, out);
+	} while (gtk_tree_model_iter_next(m, &it));
+}
+
+static std::vector<GtkTreeIter> selected_rows()
+{
+	std::vector<GtkTreeIter> v;
+	collect_rows(GTK_TREE_MODEL(app.resultsStore), nullptr, false, v);
+	return v;
+}
+
+static void set_clipboard(const std::string& s)
+{
+	gtk_clipboard_set_text(gtk_clipboard_get(GDK_SELECTION_CLIPBOARD), s.c_str(), (gint)s.size());
+}
+
+void results_copy_lines()
+{
+	GtkTreeModel* m = GTK_TREE_MODEL(app.resultsStore);
+	std::string out, lastKey;
+	int lastLine = -1;
+	for (GtkTreeIter& it : selected_rows()) {
+		gchar *key = nullptr, *plain = nullptr;
+		int line = -1;
+		gtk_tree_model_get(m, &it, RC_KEY, &key, RC_LINE, &line, RC_PLAIN, &plain, -1);
+		std::string k = key ? key : "";
+		// "one entry per match" lists a line once per match: copy it once
+		if (line >= 0 && plain && !(k == lastKey && line == lastLine)) {
+			out += plain;
+			out += '\n';
+			lastKey = k;
+			lastLine = line;
+		}
+		g_free(key);
+		g_free(plain);
+	}
+	if (!out.empty()) set_clipboard(out);
+}
+
+// the files of the selected rows; a new document is "untitled:N"
+static std::vector<std::string> selected_keys()
+{
+	std::vector<std::string> keys;
+	for (GtkTreeIter& it : selected_rows()) {
+		gchar* key = nullptr;
+		gtk_tree_model_get(GTK_TREE_MODEL(app.resultsStore), &it, RC_KEY, &key, -1);
+		if (key && *key && std::find(keys.begin(), keys.end(), key) == keys.end()) keys.push_back(key);
+		g_free(key);
+	}
+	return keys;
+}
+
+static void results_copy_paths()
+{
+	std::string out;
+	for (const auto& k : selected_keys()) {
+		std::string name = k;
+		if (k.compare(0, 9, "untitled:") == 0) {
+			int num = atoi(k.c_str() + 9);
+			for (Doc* x : all_docs())
+				if (x->path.empty() && x->newNum == num) name = doc_title(x);
+		}
+		out += name + "\n";
+	}
+	if (!out.empty()) set_clipboard(out);
+}
+
+static void results_open_paths()
+{
+	for (const auto& k : selected_keys())
+		if (k.compare(0, 9, "untitled:") != 0) open_file(k);
+}
+
+static void results_menu(GdkEvent* ev)
+{
+	GtkWidget* m = gtk_menu_new();
+	auto add = [m](const char* label, void (*cb)()) {
+		GtkWidget* it = gtk_menu_item_new_with_label(label);
+		g_signal_connect(it, "activate", G_CALLBACK(+[](GtkMenuItem*, gpointer f) { ((void (*)())f)(); }), (gpointer)cb);
+		gtk_menu_shell_append(GTK_MENU_SHELL(m), it);
+	};
+	auto sep = [m] { gtk_menu_shell_append(GTK_MENU_SHELL(m), gtk_separator_menu_item_new()); };
+	add("Fold All", [] { gtk_tree_view_collapse_all(GTK_TREE_VIEW(app.resultsView)); });
+	add("Unfold All", [] { gtk_tree_view_expand_all(GTK_TREE_VIEW(app.resultsView)); });
+	sep();
+	add("Copy Selected Line(s)", results_copy_lines);
+	add("Copy Selected Pathname(s)", results_copy_paths);
+	sep();
+	add("Select All", [] { gtk_tree_view_expand_all(GTK_TREE_VIEW(app.resultsView)); gtk_tree_selection_select_all(gtk_tree_view_get_selection(GTK_TREE_VIEW(app.resultsView))); });
+	add("Clear All", [] { gtk_tree_store_clear(app.resultsStore); });
+	sep();
+	add("Open Selected Pathname(s)", results_open_paths);
+	gtk_widget_show_all(m);
+	g_signal_connect(m, "deactivate", G_CALLBACK(+[](GtkMenuShell* w, gpointer) {
+		g_idle_add([](gpointer p) -> gboolean { gtk_widget_destroy(GTK_WIDGET(p)); return G_SOURCE_REMOVE; }, w);
+	}), nullptr);
+	gtk_menu_popup_at_pointer(GTK_MENU(m), ev);
+}
+
+static gboolean on_results_button(GtkWidget* tv, GdkEventButton* e, gpointer)
+{
+	if (e->type != GDK_BUTTON_PRESS || e->button != 3) return FALSE;
+	// right-click on a row that isn't selected: it becomes the selection (as in a file manager)
+	GtkTreePath* path = nullptr;
+	if (gtk_tree_view_get_path_at_pos(GTK_TREE_VIEW(tv), (gint)e->x, (gint)e->y, &path, nullptr, nullptr, nullptr)) {
+		GtkTreeSelection* sel = gtk_tree_view_get_selection(GTK_TREE_VIEW(tv));
+		if (!gtk_tree_selection_path_is_selected(sel, path)) {
+			gtk_tree_selection_unselect_all(sel);
+			gtk_tree_selection_select_path(sel, path);
+		}
+		gtk_tree_path_free(path);
+	}
+	results_menu((GdkEvent*)e);
+	return TRUE;
+}
+
+static gboolean on_results_key(GtkWidget*, GdkEventKey* e, gpointer)
+{
+	if ((e->state & GDK_CONTROL_MASK) && (e->keyval == GDK_KEY_c || e->keyval == GDK_KEY_C || e->keyval == GDK_KEY_Insert)) {
+		results_copy_lines();
+		return TRUE;
+	}
+	if (e->keyval == GDK_KEY_Menu) {
+		results_menu((GdkEvent*)e);
+		return TRUE;
+	}
+	return FALSE;
+}
+
 GtkWidget* results_create()
 {
 	GtkWidget* box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
@@ -694,7 +835,7 @@ GtkWidget* results_create()
 	gtk_box_pack_end(GTK_BOX(hdr), clear, FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(box), hdr, FALSE, FALSE, 0);
 
-	app.resultsStore = gtk_tree_store_new(RC_N, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_INT, G_TYPE_INT64, G_TYPE_INT);
+	app.resultsStore = gtk_tree_store_new(RC_N, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_INT, G_TYPE_INT64, G_TYPE_INT, G_TYPE_STRING);
 	app.resultsView = gtk_tree_view_new_with_model(GTK_TREE_MODEL(app.resultsStore));
 	gtk_tree_view_set_headers_visible(GTK_TREE_VIEW(app.resultsView), FALSE);
 	gtk_tree_view_set_enable_search(GTK_TREE_VIEW(app.resultsView), FALSE);
@@ -702,6 +843,10 @@ GtkWidget* results_create()
 	g_object_set(r, "family", "Monospace", "ypad", 0, NULL);
 	gtk_tree_view_insert_column_with_attributes(GTK_TREE_VIEW(app.resultsView), -1, "Result", r, "markup", RC_TEXT, NULL);
 	g_signal_connect(app.resultsView, "row-activated", G_CALLBACK(on_result_activated), nullptr);
+	// several results can be selected (Ctrl/Shift+click) and copied together
+	gtk_tree_selection_set_mode(gtk_tree_view_get_selection(GTK_TREE_VIEW(app.resultsView)), GTK_SELECTION_MULTIPLE);
+	g_signal_connect(app.resultsView, "button-press-event", G_CALLBACK(on_results_button), nullptr);
+	g_signal_connect(app.resultsView, "key-press-event", G_CALLBACK(on_results_key), nullptr);
 	GtkWidget* sw = gtk_scrolled_window_new(nullptr, nullptr);
 	gtk_container_add(GTK_CONTAINER(sw), app.resultsView);
 	gtk_box_pack_start(GTK_BOX(box), sw, TRUE, TRUE, 0);

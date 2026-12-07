@@ -1425,7 +1425,7 @@ static Plugin* load_one(const std::string& file)
 	          g_module_symbol(mod, "getFuncsArray", (gpointer*)&p->getFuncs) && g_module_symbol(mod, "beNotified", (gpointer*)&p->beNotified) &&
 	          g_module_symbol(mod, "messageProc", (gpointer*)&p->messageProc);
 	if (!ok) {
-		g_printerr("plugin %s: not a Notepad++ plugin (missing exports)\n", file.c_str());
+		g_printerr("plugin %s: not a compatible plugin (missing exports)\n", file.c_str());
 		g_module_close(mod);
 		delete p;
 		return nullptr;
@@ -1569,6 +1569,9 @@ void plugins_notify(PEv ev, Doc* d)
 	case PEv::FileSaved: send_nppn(NPPN_FILESAVED, id); break;
 	case PEv::FileBeforeClose: send_nppn(NPPN_FILEBEFORECLOSE, id); break;
 	case PEv::FileClosed: send_nppn(NPPN_FILECLOSED, id); break;
+	case PEv::FileBeforeRename: send_nppn(NPPN_FILEBEFORERENAME, id); break;
+	case PEv::FileRenamed: send_nppn(NPPN_FILERENAMED, id); break;
+	case PEv::FileRenameCancel: send_nppn(NPPN_FILERENAMECANCEL, id); break;
 	case PEv::LangChanged: send_nppn(NPPN_LANGCHANGED, id); break;
 	case PEv::StylesUpdated: send_nppn(NPPN_WORDSTYLESUPDATED, 0); send_nppn(NPPN_DARKMODECHANGED, 0); break;
 	case PEv::BeforeShutdown: send_nppn(NPPN_BEFORESHUTDOWN, 0); break;

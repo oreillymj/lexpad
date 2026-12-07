@@ -1,3 +1,20 @@
+lexpad (0.19.0+npp8.9.9.1) noble; urgency=low
+
+  * Edit > Multi-select All and Multi-select Next (ignore case, match case,
+    whole word, both), Undo the Latest Added Multi-Select and Skip Current &
+    Go to Next Multi-select. Ctrl+Shift+D adds the next match (match case).
+  * File > Rename moves the file on disk; for a new document it renames the
+    tab, and the name is kept in the session.
+  * Command line: -nLINE and -cCOLUMN open the files at that line and
+    column, also when a window is already running.
+  * Preferences > New Document > Default language for new documents.
+  * Search results: right-click menu with Copy Selected Line(s), Copy
+    Selected Pathname(s), Open Selected Pathname(s), Fold/Unfold All,
+    Select All and Clear All; several results can be selected, and Ctrl+C
+    copies their lines.
+
+ -- Lexpad <noreply@localhost>  Mon, 07 Dec 2026 12:00:00 +0000
+
 lexpad (0.18.0+npp8.9.9.1) noble; urgency=low
 
   * Renamed Lexpad: the package and command are lexpad, the app id is
