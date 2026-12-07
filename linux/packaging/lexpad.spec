@@ -1,6 +1,6 @@
 # RPM spec for Fedora / Rocky Linux / RHEL. Built by tools/build-rpm.sh, which passes
-#   --define "pkgver 0.20.0" --define "upstreamver 8.9.9.1"
-%{!?pkgver: %global pkgver 0.20.0}
+#   --define "pkgver 0.21.0" --define "upstreamver 8.9.9.1"
+%{!?pkgver: %global pkgver 0.21.0}
 %{!?upstreamver: %global upstreamver 8.9.9.1}
 # --without plugins: the editor alone, without the bundled plugins
 %bcond_without plugins
@@ -88,6 +88,12 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.oreillymj.L
 %{_prefix}/lib/%{name}/
 
 %changelog
+* Mon Dec 07 2026 Lexpad <noreply@localhost> - 0.21.0-1.npp8.9.9.1
+- Line Operations: integer, decimal, length and random sorts; remove consecutive duplicates
+- Edit > Encode/Decode (URL, Base64); typing a bracket or quote wraps the selection
+- Editor right-click menu with Open/Copy Link; zoom level in the status bar; Ctrl+PgUp/PgDn
+- Preferences: exit when the last tab is closed; default folder for the Open/Save dialogs
+
 * Mon Dec 07 2026 Lexpad <noreply@localhost> - 0.20.0-1.npp8.9.9.1
 - View > Folder as Workspace: folder tree panel (File > Open Folder as Workspace, --workspace)
 - View > Document List: the open documents in a panel, sortable by name or path

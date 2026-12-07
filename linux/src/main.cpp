@@ -203,6 +203,9 @@ static void load_settings()
 		s.autocFromLen = std::clamp(s.autocFromLen, 1, 9);
 		gb("funcList", s.funcList); gb("funcListSort", s.funcListSort);
 		gb("docList", s.docList); gi("docListSort", s.docListSort);
+		gb("exitLastTab", s.exitLastTab); gi("dialogDir", s.dialogDir); gs("dialogFolder", s.dialogFolder);
+		gs("lastDialogDir", s.lastDialogDir); gb("surroundSelection", s.surroundSel);
+		s.dialogDir = std::clamp(s.dialogDir, 0, 2);
 		s.docListSort = std::clamp(s.docListSort, 0, 4);
 		gb("workspace", s.workspace); gb("workspaceHidden", s.wsHidden); gb("workspaceColumns", s.wsColumns);
 		gb("snapshot", s.snapshot); gi("snapshotSeconds", s.snapshotSeconds);
@@ -281,6 +284,8 @@ static void save_settings()
 	}
 	sb("funcList", s.funcList); sb("funcListSort", s.funcListSort);
 	sb("docList", s.docList); si("docListSort", s.docListSort);
+	sb("exitLastTab", s.exitLastTab); si("dialogDir", s.dialogDir); ss("dialogFolder", s.dialogFolder);
+	ss("lastDialogDir", s.lastDialogDir); sb("surroundSelection", s.surroundSel);
 	sb("workspace", s.workspace); sb("workspaceHidden", s.wsHidden); sb("workspaceColumns", s.wsColumns);
 	sb("snapshot", s.snapshot); si("snapshotSeconds", s.snapshotSeconds);
 	si("foldStyle", s.foldStyle); si("borderWidth", s.borderWidth); sb("borderEdge", s.borderEdge);
@@ -511,6 +516,10 @@ void update_status()
 	gtk_label_set_text(GTK_LABEL(app.status[3]), eols[SS(s, SCI_GETEOLMODE) % 3]);
 	gtk_label_set_text(GTK_LABEL(app.status[4]), enc_name(d->enc));
 	gtk_label_set_text(GTK_LABEL(app.status[5]), SS(s, SCI_GETOVERTYPE) ? "OVR" : "INS");
+	// zoom: Scintilla adds points to every font size; shown against the default size
+	int base = std::max(1, (int)SS(s, SCI_STYLEGETSIZE, STYLE_DEFAULT));
+	int pct = std::max(1, (base + (int)SS(s, SCI_GETZOOM)) * 100 / base);
+	gtk_label_set_text(GTK_LABEL(app.status[6]), (std::to_string(pct) + "%").c_str());
 }
 
 static void sync_doc_menus(Doc* d)
@@ -538,6 +547,18 @@ static bool close_doc(Doc* d, bool prompt = true);
 static void restart_snapshot_timer();
 static void tab_menu(Doc* d, GdkEvent* ev);
 
+// a tab closed by the user (close button, middle-click, File > Close...): with Preferences >
+// General > "Exit when the last tab is closed", closing the only document exits
+static bool close_tab(Doc* d)
+{
+	bool last = all_docs().size() == 1;
+	if (!close_doc(d)) return false;
+	// closed once the current event (menu, key, click) is over: it still uses the window
+	if (last && app.set.exitLastTab && !app.quitting)
+		g_idle_add([](gpointer) -> gboolean { if (app.win) gtk_window_close(GTK_WINDOW(app.win)); return G_SOURCE_REMOVE; }, nullptr);
+	return true;
+}
+
 static void build_tab(Doc* d)
 {
 	GtkWidget* ev = gtk_event_box_new();
@@ -550,14 +571,14 @@ static void build_tab(Doc* d)
 	gtk_widget_set_focus_on_click(close, FALSE);
 	gtk_style_context_add_class(gtk_widget_get_style_context(close), "npp-tab-close");
 	gtk_widget_set_tooltip_text(close, "Close");
-	g_signal_connect(close, "clicked", G_CALLBACK(+[](GtkButton*, gpointer p) { close_doc(static_cast<Doc*>(p)); }), d);
+	g_signal_connect(close, "clicked", G_CALLBACK(+[](GtkButton*, gpointer p) { close_tab(static_cast<Doc*>(p)); }), d);
 	gtk_box_pack_start(GTK_BOX(box), d->tabIcon, FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(box), d->tabLabel, FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(box), close, FALSE, FALSE, 0);
 	gtk_container_add(GTK_CONTAINER(ev), box);
 	g_signal_connect(ev, "button-press-event", G_CALLBACK(+[](GtkWidget*, GdkEventButton* e, gpointer p) -> gboolean {
 		Doc* d = static_cast<Doc*>(p);
-		if (e->type == GDK_BUTTON_PRESS && e->button == 2) { close_doc(d); return TRUE; }
+		if (e->type == GDK_BUTTON_PRESS && e->button == 2) { close_tab(d); return TRUE; }
 		if (e->type == GDK_BUTTON_PRESS && e->button == 3) { switch_to(d); tab_menu(d, (GdkEvent*)e); return TRUE; }
 		return FALSE;
 	}), d);
@@ -762,6 +783,21 @@ static bool reload_doc(Doc* d)
 	return true;
 }
 
+// where the Open and Save As dialogs start (Preferences > General > Default directory)
+static std::string dialog_start_dir(Doc* d)
+{
+	auto isdir = [](const std::string& p) { return !p.empty() && g_file_test(p.c_str(), G_FILE_TEST_IS_DIR); };
+	if (app.set.dialogDir == 2 && isdir(app.set.dialogFolder)) return app.set.dialogFolder;
+	if (app.set.dialogDir == 1 && isdir(app.set.lastDialogDir)) return app.set.lastDialogDir;
+	if (d && !d->path.empty()) return dirname_of(d->path);
+	return "";
+}
+
+static void remember_dialog_dir(const std::string& file)
+{
+	if (!file.empty()) app.set.lastDialogDir = dirname_of(file);
+}
+
 static std::string choose_save_path(Doc* d, const char* title)
 {
 	GtkWidget* dlg = gtk_file_chooser_dialog_new(title, GTK_WINDOW(app.win), GTK_FILE_CHOOSER_ACTION_SAVE, "_Cancel", GTK_RESPONSE_CANCEL,
@@ -776,6 +812,7 @@ static std::string choose_save_path(Doc* d, const char* title)
 		std::string docs = std::string(g_get_home_dir()) + "/Documents";
 		if (xdgDocs && g_file_test(xdgDocs, G_FILE_TEST_IS_DIR)) dir = xdgDocs;
 		else if (g_file_test(docs.c_str(), G_FILE_TEST_IS_DIR)) dir = docs;
+		if (app.set.dialogDir != 0 && !dialog_start_dir(nullptr).empty()) dir = dialog_start_dir(nullptr);
 		gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dlg), dir.c_str());
 		gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(dlg), doc_title(d).c_str());
 	}
@@ -784,6 +821,7 @@ static std::string choose_save_path(Doc* d, const char* title)
 		gchar* f = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dlg));
 		if (f) res = f;
 		g_free(f);
+		remember_dialog_dir(res);
 	}
 	gtk_widget_destroy(dlg);
 	return res;
@@ -998,14 +1036,15 @@ static void cmd_open()
 	GtkWidget* dlg = gtk_file_chooser_dialog_new("Open", GTK_WINDOW(app.win), GTK_FILE_CHOOSER_ACTION_OPEN, "_Cancel", GTK_RESPONSE_CANCEL,
 	                                             "_Open", GTK_RESPONSE_ACCEPT, NULL);
 	gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(dlg), TRUE);
-	if (Doc* d = cur())
-		if (!d->path.empty()) gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dlg), dirname_of(d->path).c_str());
+	std::string start = dialog_start_dir(cur());
+	if (!start.empty()) gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dlg), start.c_str());
 	std::vector<std::string> files;
 	if (gtk_dialog_run(GTK_DIALOG(dlg)) == GTK_RESPONSE_ACCEPT) {
 		GSList* l = gtk_file_chooser_get_filenames(GTK_FILE_CHOOSER(dlg));
 		for (GSList* i = l; i; i = i->next) { files.push_back((char*)i->data); g_free(i->data); }
 		g_slist_free(l);
 	}
+	if (!files.empty()) remember_dialog_dir(files[0]);
 	gtk_widget_destroy(dlg);
 	for (auto& f : files) open_file(f);
 }
@@ -1229,7 +1268,7 @@ static void copy_to_clipboard(const std::string& s)
 }
 
 void copy_text(const std::string& s) { copy_to_clipboard(s); }
-bool doc_close(Doc* d) { return close_doc(d); }
+bool doc_close(Doc* d) { return close_tab(d); }
 void doc_tab_menu(Doc* d, GdkEvent* ev) { tab_menu(d, ev); }
 
 static void set_readonly(bool on)
@@ -1756,6 +1795,16 @@ static void cmd_prefs()
 	GtkWidget* toolbar = chkw("Show the toolbar", st.showToolbar);
 	GtkWidget* ontop = chkw("Always on top", st.alwaysOnTop);
 	GtkWidget* sess = chkw("Remember current session for next launch", st.rememberSession);
+	GtkWidget* exitLast = chkw("Exit when the last tab is closed", st.exitLastTab);
+	GtkWidget* dirMode = combo("Open / Save dialogs start in:", { "The current document's folder", "The last folder used", "This folder:" }, st.dialogDir);
+	GtkWidget* dirPick = gtk_file_chooser_button_new("Default Folder", GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER);
+	if (!st.dialogFolder.empty()) gtk_file_chooser_set_filename(GTK_FILE_CHOOSER(dirPick), st.dialogFolder.c_str());
+	else gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dirPick), g_get_home_dir());
+	gtk_grid_attach(GTK_GRID(g), dirPick, 1, r++, 1, 1);
+	gtk_widget_set_sensitive(dirPick, st.dialogDir == 2);
+	g_signal_connect(dirMode, "changed", G_CALLBACK(+[](GtkComboBox* c, gpointer p) {
+		gtk_widget_set_sensitive(GTK_WIDGET(p), gtk_combo_box_get_active(c) == 2);
+	}), dirPick);
 
 	page("Editing");
 	GtkWidget* indent = chkw("Auto-indent", st.autoIndent);
@@ -1763,6 +1812,7 @@ static void cmd_prefs()
 	GtkWidget* ws = chkw("Show space and tab", st.showWs);
 	GtkWidget* eolv = chkw("Show end of line", st.showEol);
 	GtkWidget* guides = chkw("Show indent guides", st.indentGuides);
+	GtkWidget* surround = chkw("Typing ( [ { \" ' or ` with text selected puts the text between the pair", st.surroundSel);
 
 	// Auto-Completion, laid out as Notepad++'s page
 	page("Auto-Completion");
@@ -2323,6 +2373,9 @@ static void cmd_prefs()
 		setCheck("eol", on(eolv));
 		setCheck("guides", on(guides));
 		st.showToolbar = on(toolbar);
+		st.exitLastTab = on(exitLast);
+		st.dialogDir = gtk_combo_box_get_active(GTK_COMBO_BOX(dirMode));
+		if (gchar* f = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dirPick))) { st.dialogFolder = f; g_free(f); }
 		st.alwaysOnTop = on(ontop);
 		st.wordWrap = on(wrap);
 		st.showWs = on(ws);
@@ -2330,6 +2383,7 @@ static void cmd_prefs()
 		st.indentGuides = on(guides);
 		st.rememberSession = on(sess);
 		st.autoIndent = on(indent);
+		st.surroundSel = on(surround);
 		st.autoComplete = on(acw.enable);
 		st.autocStatus = on(acw.func) ? 0 : on(acw.word) ? 1 : 2;
 		gtk_spin_button_update(GTK_SPIN_BUTTON(acw.from));
@@ -2888,11 +2942,51 @@ static void close_tabs(int which)
 	}
 }
 
+// the editor's right-click menu (as Notepad++'s, plus Open/Copy Link on a link)
+static void popup_and_free(GtkWidget* m);
+static std::string g_ctxUrl;
+void editor_context_menu(Doc* d, sptr_t pos)
+{
+	GtkWidget* s = d->sci;
+	switch_to(d);
+	g_ctxUrl = url_at(d, pos);
+	GtkWidget* m = gtk_menu_new();
+	bool sel = !SS(s, SCI_GETSELECTIONEMPTY), ro = SS(s, SCI_GETREADONLY) != 0;
+	gtk_widget_set_sensitive(item(m, "_Undo", [] { sci_cmd(SCI_UNDO); }), SS(s, SCI_CANUNDO) != 0);
+	gtk_widget_set_sensitive(item(m, "_Redo", [] { sci_cmd(SCI_REDO); }), SS(s, SCI_CANREDO) != 0);
+	sep(m);
+	gtk_widget_set_sensitive(item(m, "Cu_t", [] { sci_cmd(SCI_CUT); }), sel && !ro);
+	gtk_widget_set_sensitive(item(m, "_Copy", [] { sci_cmd(SCI_COPY); }), sel);
+	gtk_widget_set_sensitive(item(m, "_Paste", [] { sci_cmd(SCI_PASTE); }), SS(s, SCI_CANPASTE) != 0);
+	gtk_widget_set_sensitive(item(m, "_Delete", [] { sci_cmd(SCI_CLEAR); }), sel && !ro);
+	item(m, "Select _All", [] { sci_cmd(SCI_SELECTALL); });
+	if (!g_ctxUrl.empty()) {
+		sep(m);
+		item(m, "Open _Link", [] {
+			GError* err = nullptr;
+			if (!gtk_show_uri_on_window(GTK_WINDOW(app.win), g_ctxUrl.c_str(), GDK_CURRENT_TIME, &err)) {
+				error_box("Cannot open " + g_ctxUrl + (err ? std::string(":\n") + err->message : std::string()));
+				g_clear_error(&err);
+			}
+		});
+		item(m, "Copy Lin_k", [] { copy_to_clipboard(g_ctxUrl); });
+	}
+	sep(m);
+	GtkWidget* up = item(m, "UPPERCASE", [] { cmd_case(cur(), 0); });
+	GtkWidget* lo = item(m, "lowercase", [] { cmd_case(cur(), 1); });
+	gtk_widget_set_sensitive(up, sel && !ro);
+	gtk_widget_set_sensitive(lo, sel && !ro);
+	sep(m);
+	gtk_widget_set_sensitive(item(m, "Toggle Single Line Comment", [] { cmd_toggle_comment(cur(), 0); }), !ro);
+	gtk_widget_set_sensitive(item(m, "Block Comment", [] { cmd_toggle_comment(cur(), 3); }), !ro);
+	popup_and_free(m);
+}
+
 // the menu of a tab (as Notepad++'s)
 static void tab_menu(Doc* d, GdkEvent* ev)
 {
 	GtkWidget* m = gtk_menu_new();
-	item(m, "Close", [] { close_doc(cur()); });
+	item(m, "Close", [] { close_tab(cur()); });
 	item(m, "Close All BUT This", [] { cmd_close_all(true); });
 	item(m, "Close All to the Left", [] { close_tabs(-1); });
 	item(m, "Close All to the Right", [] { close_tabs(1); });
@@ -3057,7 +3151,7 @@ static GtkWidget* build_menus()
 	item(m, "Save _As...", [] { save_doc(cur(), true); }, "<Control><Alt>S");
 	item(m, "Save a Copy As...", cmd_save_copy);
 	item(m, "Sa_ve All", cmd_save_all, "<Control><Shift>S");
-	item(m, "_Close", [] { close_doc(cur()); }, "<Control>W");
+	item(m, "_Close", [] { close_tab(cur()); }, "<Control>W");
 	item(m, "Clos_e All", [] { cmd_close_all(false); }, "<Control><Shift>W");
 	item(m, "Close All BUT Current Document", [] { cmd_close_all(true); });
 	item(m, "Rename...", cmd_rename);
@@ -3123,12 +3217,26 @@ static GtkWidget* build_menus()
 	item(sm, "Join Lines", [] { cmd_lines(cur(), 9); }, "<Control>J");
 	sep(sm);
 	item(sm, "Remove Duplicate Lines", [] { cmd_lines(cur(), 2); });
+	item(sm, "Remove Consecutive Duplicate Lines", [] { cmd_lines(cur(), 23); });
 	item(sm, "Remove Empty Lines (Containing Blank characters)", [] { cmd_lines(cur(), 3); });
 	item(sm, "Reverse Line Order", [] { cmd_lines(cur(), 8); });
 	sep(sm);
 	item(sm, "Sort Lines Lexicographically Ascending", [] { cmd_lines(cur(), 0); });
 	item(sm, "Sort Lines Lexicographically Descending", [] { cmd_lines(cur(), 1); });
 	item(sm, "Sort Lines Case Insensitive Ascending", [] { cmd_lines(cur(), 14); });
+	item(sm, "Sort Lines Case Insensitive Descending", [] { cmd_lines(cur(), 15); });
+	item(sm, "Sort Lines As Integers Ascending", [] { cmd_lines(cur(), 16); });
+	item(sm, "Sort Lines As Integers Descending", [] { cmd_lines(cur(), 17); });
+	item(sm, "Sort Lines As Decimals (Dot) Ascending", [] { cmd_lines(cur(), 18); });
+	item(sm, "Sort Lines As Decimals (Dot) Descending", [] { cmd_lines(cur(), 19); });
+	item(sm, "Sort Lines By Length Ascending", [] { cmd_lines(cur(), 20); });
+	item(sm, "Sort Lines By Length Descending", [] { cmd_lines(cur(), 21); });
+	item(sm, "Randomize Line Order", [] { cmd_lines(cur(), 22); });
+	sm = submenu(m, "Encode/Decode");
+	item(sm, "URL Encode", [] { cmd_encode(cur(), 0); });
+	item(sm, "URL Decode", [] { cmd_encode(cur(), 1); });
+	item(sm, "Base64 Encode", [] { cmd_encode(cur(), 2); });
+	item(sm, "Base64 Decode", [] { cmd_encode(cur(), 3); });
 	sm = submenu(m, "Comment/Uncomment");
 	item(sm, "Toggle Single Line Comment", [] { cmd_toggle_comment(cur(), 0); }, "<Control>Q");
 	item(sm, "Single Line Comment", [] { cmd_toggle_comment(cur(), 1); }, "<Control>K");
@@ -3197,6 +3305,18 @@ static GtkWidget* build_menus()
 		if (on) gtk_window_fullscreen(GTK_WINDOW(app.win)); else gtk_window_unfullscreen(GTK_WINDOW(app.win)); }, "F11");
 	check_item(m, "distraction", "Distraction Free Mode", false, [](bool on) { set_distraction_free(on); });
 	check_item(m, "toolbar", "Show Toolbar", app.set.showToolbar, [](bool on) { app.set.showToolbar = on; gtk_widget_set_visible(app.toolbar, on); });
+	sep(m);
+	{
+		GtkWidget* tm = submenu(m, "Tab");
+		auto tab_step = [](int step) {
+			GtkWidget* nb = view_notebook(active_view());
+			int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(nb));
+			if (n > 0) gtk_notebook_set_current_page(GTK_NOTEBOOK(nb), (gtk_notebook_get_current_page(GTK_NOTEBOOK(nb)) + step + n) % n);
+		};
+		static void (*step)(int) = tab_step;
+		item(tm, "Next Tab", [] { step(1); }, "<Control>Page_Down");
+		item(tm, "Previous Tab", [] { step(-1); }, "<Control>Page_Up");
+	}
 	sep(m);
 	check_item(m, "doclist", "Document List", app.set.docList, [](bool on) { app.set.docList = on; doclist_toggle(on); });
 	check_item(m, "funclist", "Function List", app.set.funcList, [](bool on) { app.set.funcList = on; funclist_toggle(on); });
@@ -3613,6 +3733,7 @@ static gboolean status_click(GtkWidget*, GdkEventButton* e, gpointer field)
 		}
 		return TRUE;
 	case 1: if (dbl) { cmd_summary(); return TRUE; } return FALSE;
+	case 6: if (dbl) { SS(d->sci, SCI_SETZOOM, 0); return TRUE; } return FALSE;
 	case 2: if (dbl) { goto_dialog(); return TRUE; } return FALSE;
 	case 3: {
 		GtkWidget* m = gtk_menu_new();
@@ -3762,8 +3883,8 @@ static void build_window()
 	g_statusSep = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
 	gtk_box_pack_start(GTK_BOX(vbox), g_statusSep, FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(vbox), sb, FALSE, FALSE, 0);
-	int widths[] = {0, 28, 34, 15, 13, 4};
-	for (int i = 0; i < 6; ++i) {
+	int widths[] = {0, 28, 34, 15, 13, 4, 5};
+	for (int i = 0; i < 7; ++i) {
 		app.status[i] = gtk_label_new("");
 		gtk_label_set_xalign(GTK_LABEL(app.status[i]), 0);
 		gtk_style_context_add_class(gtk_widget_get_style_context(app.status[i]), "npp-status");
@@ -3782,6 +3903,7 @@ static void build_window()
 	gtk_widget_set_tooltip_text(app.status[3], "Double-click or right-click: line ending (EOL conversion)");
 	gtk_widget_set_tooltip_text(app.status[4], "Double-click or right-click: encoding");
 	gtk_widget_set_tooltip_text(app.status[5], "Double-click: insert / overwrite mode");
+	gtk_widget_set_tooltip_text(app.status[6], "Zoom (Ctrl+wheel, Ctrl+Num+/-). Double-click: 100%");
 
 	// drag & drop of files onto the tab bar / window
 	static GtkTargetEntry targets[] = {{(gchar*)"text/uri-list", 0, 0}};
@@ -3824,6 +3946,19 @@ static void build_window()
 		if (gtk_window_get_focus(GTK_WINDOW(app.win)) == app.resultsView && (e->state & GDK_CONTROL_MASK) &&
 		    (e->keyval == GDK_KEY_c || e->keyval == GDK_KEY_C || e->keyval == GDK_KEY_Insert)) {
 			results_copy_lines();
+			return TRUE;
+		}
+		// typing ( [ { " ' ` with text selected wraps the selection (Preferences > Editing)
+		if (Doc* d = cur(); d && gtk_window_get_focus(GTK_WINDOW(app.win)) == d->sci &&
+		    !(e->state & (GDK_CONTROL_MASK | GDK_MOD1_MASK | GDK_SUPER_MASK)) && surround_selection(d, gdk_keyval_to_unicode(e->keyval)))
+			return TRUE;
+		// Ctrl+Page Up / Page Down: the previous / next tab (also in the View > Tab menu)
+		if ((e->state & gtk_accelerator_get_default_mod_mask()) == GDK_CONTROL_MASK &&
+		    (e->keyval == GDK_KEY_Page_Up || e->keyval == GDK_KEY_Page_Down || e->keyval == GDK_KEY_KP_Page_Up || e->keyval == GDK_KEY_KP_Page_Down)) {
+			GtkWidget* nb = view_notebook(active_view());
+			int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(nb));
+			int step = (e->keyval == GDK_KEY_Page_Up || e->keyval == GDK_KEY_KP_Page_Up) ? -1 : 1;
+			if (n > 0) gtk_notebook_set_current_page(GTK_NOTEBOOK(nb), (gtk_notebook_get_current_page(GTK_NOTEBOOK(nb)) + step + n) % n);
 			return TRUE;
 		}
 		if ((e->state & GDK_CONTROL_MASK) && (e->keyval == GDK_KEY_Tab || e->keyval == GDK_KEY_ISO_Left_Tab || e->keyval == GDK_KEY_KP_Tab)) {

@@ -43,13 +43,17 @@ and `lexilla/lexers/LexUser.cxx`.
   results panel (F7) with double-click navigation and a right-click menu (copy lines or paths)
 - Encodings: ANSI (Windows-1252), UTF-8, UTF-8-BOM, UTF-16 LE/BE BOM, auto-detected and preserved
 - EOL detection/conversion (CRLF / LF / CR)
-- Line operations (duplicate, delete, move, join, sort, remove duplicates/empty, reverse),
+- Line operations (duplicate, delete, move, join, sort: text, case-insensitive, integer, decimal,
+  length, random; remove duplicates/consecutive duplicates/empty, reverse), URL and Base64
+  encode/decode, typing a bracket or quote wraps the selection,
   case conversion, comment toggling (Ctrl+Q, Ctrl+K, Ctrl+Shift+K, Ctrl+Shift+Q), trim, TAB→space
 - Macros (record Ctrl+Shift+R, play Ctrl+Shift+P, run N times / to end of file)
 - Auto-completion (word + API) and function call tips, auto-indent
 - Run… (F5) with `$(FULL_CURRENT_PATH)`-style variables, open containing folder / terminal
 - Printing (and `lexpad --export-pdf out.pdf file`), external-change detection,
   "save as administrator" via pkexec for protected files
+- Editor right-click menu with Open/Copy Link, zoom level in the status bar, Ctrl+PgUp/PgDn between
+  tabs, optional exit when the last tab is closed, default folder for the Open/Save dialogs
 
 Not ported: Plugins Admin (Windows plugin DLLs can't run; see Plugins below), Document Map,
 User Defined Language dialog, Style Configurator dialog (themes can be
@@ -115,7 +119,7 @@ inside).
 ### Version
 
 The package version is the port's version plus the upstream editor's version it is built from, read from
-`PowerEditor/src/resource.h`: e.g. `0.20.0+npp8.9.9.1`. `linux/build.sh version` prints it.
+`PowerEditor/src/resource.h`: e.g. `0.21.0+npp8.9.9.1`. `linux/build.sh version` prints it.
 
 ### GitHub Actions
 
@@ -123,7 +127,7 @@ The package version is the port's version plus the upstream editor's version it 
 - `Linux_packages` (`.github/workflows/linux_packages.yml`): on the `main` branch, the
   all-in-one `.deb` (built on Ubuntu 24.04) and RPMs for Fedora, Rocky Linux 9 and 10, kept as
   the run's artifacts. It installs the `.deb` and checks every plugin loads. Pushing a tag
-  `linux-v<version>` (e.g. `linux-v0.20.0`) also publishes them as a GitHub release.
+  `linux-v<version>` (e.g. `linux-v0.21.0`) also publishes them as a GitHub release.
 - The plugins repository builds its commits into the editor from this branch the same way.
 
 Everything the editor keeps is in one folder, `~/.lexpad/` (the `NPP_HOME` environment

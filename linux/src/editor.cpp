@@ -4,6 +4,7 @@
 #include "Lexilla.h"
 #include <algorithm>
 #include <cstring>
+#include <random>
 #include <set>
 
 sptr_t SS(GtkWidget* sci, unsigned int msg, uptr_t wp, sptr_t lp)
@@ -1227,6 +1228,14 @@ void url_hotspots(Doc* d)
 	}
 }
 
+// the link at a position ("" if none)
+std::string url_at(Doc* d, sptr_t pos)
+{
+	GtkWidget* s = d->sci;
+	if (pos < 0 || !app.set.clickableLinks || !(SS(s, SCI_INDICATORALLONFOR, pos) & (1u << INDIC_URL))) return "";
+	return text_range(s, SS(s, SCI_INDICATORSTART, INDIC_URL, pos), SS(s, SCI_INDICATOREND, INDIC_URL, pos));
+}
+
 // a double-click on a link opens it (as Notepad++)
 static bool open_url_at(Doc* d, sptr_t pos)
 {
@@ -1587,6 +1596,7 @@ static void on_notify(GtkWidget*, gint, gpointer lp, gpointer ud)
 		break;
 	case SCN_ZOOM:
 		update_number_margin(d, true);
+		if (d == current_doc()) update_status();   // the zoom level in the status bar
 		break;
 	case SCN_MARGINCLICK:
 		if (n->margin == 1 || n->margin == 2) {
@@ -1689,11 +1699,20 @@ void setup_editor(Doc* d)
 	// Scintilla's own Cut/Copy/Paste popup only over the text: a right-click in the bookmark or
 	// change history margin sends SCN_MARGINRIGHTCLICK instead (the bookmark menu). The line
 	// number margin stays insensitive so that clicking it still selects lines.
-	SS(s, SCI_USEPOPUP, SC_POPUP_TEXT);
+	// The editor's own menu replaces Scintilla's (it has Open/Copy URL); Scintilla still moves the
+	// caret on a right-click outside the selection and sends the margins' SCN_MARGINRIGHTCLICK.
+	SS(s, SCI_USEPOPUP, SC_POPUP_NEVER);
 	// ...and a right-click in a margin must not go on to the tab bar's page list
 	if (!g_object_get_data(G_OBJECT(s), "npp-rclick"))
-		g_signal_connect_after(s, "button-press-event", G_CALLBACK(+[](GtkWidget*, GdkEventButton* e, gpointer) -> gboolean {
-			return e->button == 3;
+		g_signal_connect_after(s, "button-press-event", G_CALLBACK(+[](GtkWidget* w, GdkEventButton* e, gpointer) -> gboolean {
+			if (e->button != 3) return FALSE;
+			if (e->type != GDK_BUTTON_PRESS) return TRUE;
+			Doc* d = doc_of(w);
+			int margins = 0;
+			int n = (int)SS(w, SCI_GETMARGINS);
+			for (int i = 0; i < n; ++i) margins += (int)SS(w, SCI_GETMARGINWIDTHN, i);
+			if (d && e->x >= margins) editor_context_menu(d, SS(w, SCI_POSITIONFROMPOINTCLOSE, (uptr_t)e->x, (sptr_t)e->y));
+			return TRUE;
 		}), nullptr);
 	g_object_set_data(G_OBJECT(s), "npp-rclick", GINT_TO_POINTER(1));
 	SS(s, SCI_SETMARGINTYPEN, 2, SC_MARGIN_SYMBOL);
@@ -1830,8 +1849,20 @@ static std::string eol_str(GtkWidget* s)
 	}
 }
 
+// a line's leading number (after blanks) for the integer / decimal sorts; false if it has none
+static bool line_number(const std::string& l, bool decimal, double& v)
+{
+	const char* p = l.c_str();
+	while (*p == ' ' || *p == '\t') ++p;
+	char* end = nullptr;
+	v = decimal ? g_ascii_strtod(p, &end) : (double)g_ascii_strtoll(p, &end, 10);
+	return end && end != p;
+}
+
 // op: 0 sort asc, 1 sort desc, 2 remove dup, 3 remove empty, 4 trim trailing, 5 trim leading, 6 trim both,
-//     7 tab->space, 8 reverse, 9 join, 10 duplicate, 11 delete, 12 move up, 13 move down, 14 sort asc (ci)
+//     7 tab->space, 8 reverse, 9 join, 10 duplicate, 11 delete, 12 move up, 13 move down, 14 sort asc (ci),
+//     15 sort desc (ci), 16/17 integer asc/desc, 18/19 decimal (dot) asc/desc, 20/21 length asc/desc,
+//     22 random order, 23 remove consecutive duplicates
 void cmd_lines(Doc* d, int op)
 {
 	GtkWidget* s = d->sci;
@@ -1850,7 +1881,13 @@ void cmd_lines(Doc* d, int op)
 	}
 	LineRange r = sel_lines(s);
 	bool whole = SS(s, SCI_GETSELECTIONEMPTY) || r.first == r.last;
-	if (whole) { r.first = 0; r.last = SS(s, SCI_GETLINECOUNT) - 1; }
+	if (whole) {
+		r.first = 0;
+		r.last = SS(s, SCI_GETLINECOUNT) - 1;
+		// a sort or reorder of the whole text leaves the empty line after the final line break at the end
+		bool reorder = op <= 1 || op == 8 || (op >= 14 && op <= 22);
+		if (reorder && r.last > 0 && SS(s, SCI_POSITIONFROMLINE, r.last) == SS(s, SCI_GETLENGTH)) --r.last;
+	}
 	std::vector<std::string> lines;
 	for (sptr_t l = r.first; l <= r.last; ++l) lines.push_back(line_text(s, l));
 	int tw = (int)SS(s, SCI_GETTABWIDTH);
@@ -1862,6 +1899,37 @@ void cmd_lines(Doc* d, int op)
 			gchar* x = g_utf8_casefold(a.c_str(), -1); gchar* y = g_utf8_casefold(b.c_str(), -1);
 			bool lt = strcmp(x, y) < 0; g_free(x); g_free(y); return lt; });
 		break;
+	case 15:
+		std::stable_sort(lines.begin(), lines.end(), [](const std::string& a, const std::string& b) {
+			gchar* x = g_utf8_casefold(a.c_str(), -1); gchar* y = g_utf8_casefold(b.c_str(), -1);
+			bool gt = strcmp(x, y) > 0; g_free(x); g_free(y); return gt; });
+		break;
+	case 16: case 17: case 18: case 19: {
+		// lines without a number keep their order, before the numbers (as Notepad++)
+		bool dec = op >= 18, desc = op == 17 || op == 19;
+		std::vector<std::pair<double, std::string>> num;
+		std::vector<std::string> other;
+		for (auto& l : lines) {
+			double v;
+			if (line_number(l, dec, v)) num.emplace_back(v, l); else other.push_back(l);
+		}
+		std::stable_sort(num.begin(), num.end(), [desc](const auto& a, const auto& b) { return desc ? a.first > b.first : a.first < b.first; });
+		lines.swap(other);
+		for (auto& n : num) lines.push_back(n.second);
+		break;
+	}
+	case 20: case 21:
+		std::stable_sort(lines.begin(), lines.end(), [op](const std::string& a, const std::string& b) {
+			glong x = g_utf8_strlen(a.c_str(), -1), y = g_utf8_strlen(b.c_str(), -1);
+			return op == 20 ? x < y : x > y; });
+		break;
+	case 22: {
+		std::random_device rd;
+		std::mt19937 gen(rd());
+		std::shuffle(lines.begin(), lines.end(), gen);
+		break;
+	}
+	case 23: lines.erase(std::unique(lines.begin(), lines.end()), lines.end()); break;
 	case 2: {
 		std::set<std::string> seen;
 		std::vector<std::string> out;
@@ -1899,6 +1967,110 @@ void cmd_lines(Doc* d, int op)
 	SS(s, SCI_SETTARGETRANGE, a, b);
 	SS(s, SCI_REPLACETARGET, out.size(), (sptr_t)out.c_str());
 	if (!whole) SS(s, SCI_SETSEL, a, a + (sptr_t)out.size());
+}
+
+// Edit > Encode / Decode: op 0 URL encode, 1 URL decode, 2 Base64 encode, 3 Base64 decode, on each selection
+void cmd_encode(Doc* d, int op)
+{
+	GtkWidget* s = d->sci;
+	int n = (int)SS(s, SCI_GETSELECTIONS);
+	struct R { sptr_t a, b; };
+	std::vector<R> rs;
+	for (int i = 0; i < n; ++i) {
+		sptr_t a = SS(s, SCI_GETSELECTIONNSTART, i), b = SS(s, SCI_GETSELECTIONNEND, i);
+		if (a < b) rs.push_back({a, b});
+	}
+	if (rs.empty()) { message_box("Select the text to convert first."); return; }
+	std::sort(rs.begin(), rs.end(), [](const R& x, const R& y) { return x.a > y.a; });   // from the end: positions stay valid
+	std::vector<std::string> outs;
+	for (const R& r : rs) {
+		std::string t = text_range(s, r.a, r.b), o;
+		if (op == 0) {
+			gchar* e = g_uri_escape_string(t.c_str(), nullptr, FALSE);
+			o = e;
+			g_free(e);
+		} else if (op == 1) {
+			gchar* e = g_uri_unescape_string(t.c_str(), nullptr);
+			if (!e || !g_utf8_validate(e, -1, nullptr)) { g_free(e); message_box("The selection is not valid URL-encoded UTF-8 text."); return; }
+			o = e;
+			g_free(e);
+		} else if (op == 2) {
+			gchar* e = g_base64_encode(reinterpret_cast<const guchar*>(t.data()), t.size());
+			o = e;
+			g_free(e);
+		} else {
+			std::string clean;
+			for (char c : t) if (!g_ascii_isspace(c)) clean += c;
+			bool ok = !clean.empty() && clean.size() % 4 == 0 && clean.find_first_not_of(
+				"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=") == std::string::npos;
+			gsize len = 0;
+			guchar* e = ok ? g_base64_decode(clean.c_str(), &len) : nullptr;
+			if (!e || !g_utf8_validate(reinterpret_cast<const char*>(e), (gssize)len, nullptr) || memchr(e, 0, len)) {
+				g_free(e);
+				message_box("The selection is not Base64-encoded text.");
+				return;
+			}
+			o.assign(reinterpret_cast<const char*>(e), len);
+			g_free(e);
+		}
+		outs.push_back(o);
+	}
+	SS(s, SCI_BEGINUNDOACTION);
+	for (size_t i = 0; i < rs.size(); ++i) {
+		SS(s, SCI_SETTARGETRANGE, rs[i].a, rs[i].b);
+		SS(s, SCI_REPLACETARGET, outs[i].size(), (sptr_t)outs[i].c_str());
+	}
+	SS(s, SCI_ENDUNDOACTION);
+	// the main selection covers the converted text
+	sptr_t shift = 0;
+	for (size_t i = rs.size(); i-- > 0;) {
+		sptr_t a = rs[i].a + shift;
+		if (i == 0) SS(s, SCI_SETSEL, a, a + (sptr_t)outs[i].size());
+		shift += (sptr_t)outs[i].size() - (rs[i].b - rs[i].a);
+	}
+}
+
+// Typing ( [ { " ' or ` with text selected puts the selection(s) between the pair
+bool surround_selection(Doc* d, gunichar c)
+{
+	static const char* pairs[][2] = {{"(", ")"}, {"[", "]"}, {"{", "}"}, {"\"", "\""}, {"'", "'"}, {"`", "`"}};
+	const char* open = nullptr;
+	const char* close = nullptr;
+	for (auto& p : pairs)
+		if ((gunichar)p[0][0] == c) { open = p[0]; close = p[1]; }
+	GtkWidget* s = d->sci;
+	if (!open || !app.set.surroundSel || SS(s, SCI_GETREADONLY) || SS(s, SCI_GETSELECTIONMODE) != SC_SEL_STREAM) return false;
+	struct R { sptr_t caret, anchor; };
+	std::vector<R> rs;
+	int n = (int)SS(s, SCI_GETSELECTIONS), main = (int)SS(s, SCI_GETMAINSELECTION);
+	for (int i = 0; i < n; ++i) {
+		R r{SS(s, SCI_GETSELECTIONNCARET, i), SS(s, SCI_GETSELECTIONNANCHOR, i)};
+		if (r.caret == r.anchor) return false;
+		rs.push_back(r);
+	}
+	R mainSel = rs[(size_t)main];
+	std::vector<R> sorted = rs;
+	std::sort(sorted.begin(), sorted.end(), [](const R& x, const R& y) { return std::min(x.caret, x.anchor) < std::min(y.caret, y.anchor); });
+	SS(s, SCI_BEGINUNDOACTION);
+	for (size_t i = sorted.size(); i-- > 0;) {
+		sptr_t a = std::min(sorted[i].caret, sorted[i].anchor), b = std::max(sorted[i].caret, sorted[i].anchor);
+		SS(s, SCI_INSERTTEXT, b, (sptr_t)close);
+		SS(s, SCI_INSERTTEXT, a, (sptr_t)open);
+	}
+	SS(s, SCI_ENDUNDOACTION);
+	// the same text stays selected, inside the pair
+	SS(s, SCI_CLEARSELECTIONS);
+	bool first = true;
+	int newMain = 0;
+	for (size_t k = 0; k < sorted.size(); ++k) {
+		sptr_t off = 1 + 2 * (sptr_t)k;
+		sptr_t caret = sorted[k].caret + off, anchor = sorted[k].anchor + off;
+		if (first) SS(s, SCI_SETSELECTION, caret, anchor); else SS(s, SCI_ADDSELECTION, caret, anchor);
+		if (sorted[k].caret == mainSel.caret && sorted[k].anchor == mainSel.anchor) newMain = (int)k;
+		first = false;
+	}
+	SS(s, SCI_SETMAINSELECTION, newMain);
+	return true;
 }
 
 // op: 0 upper, 1 lower, 2 proper, 3 invert

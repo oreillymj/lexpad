@@ -1,3 +1,23 @@
+lexpad (0.21.0+npp8.9.9.1) noble; urgency=low
+
+  * Edit > Line Operations: Sort Lines Case Insensitive Descending, As
+    Integers and As Decimals (Dot) Ascending/Descending, By Length
+    Ascending/Descending, Randomize Line Order and Remove Consecutive
+    Duplicate Lines. A sort of the whole text keeps the final line break at
+    the end.
+  * Edit > Encode/Decode: URL and Base64 encode/decode of the selection(s).
+  * Typing ( [ { " ' or ` with text selected puts the selection between the
+    pair (Preferences > Editing).
+  * The editor's right-click menu is the editor's own, with Open Link and
+    Copy Link on a link.
+  * The zoom level in the status bar (double-click: 100%).
+  * Ctrl+Page Up / Page Down switch tabs (View > Tab).
+  * Preferences > General: Exit when the last tab is closed; where the Open
+    and Save dialogs start (the current document's folder, the last folder
+    used, or a chosen folder).
+
+ -- Lexpad <noreply@localhost>  Mon, 07 Dec 2026 19:57:45 +0000
+
 lexpad (0.20.0+npp8.9.9.1) noble; urgency=low
 
   * View > Folder as Workspace: one or more folders in a tree on the left

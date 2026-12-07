@@ -206,6 +206,11 @@ struct Settings {
 	bool largeNoWrap = true, largeAutoc = false, largeSmart = false, largeBrace = false, largeLink = false;
 	bool suppress2GB = false;
 	bool clickableLinks = true;      // URLs underlined; double-click opens them
+	// Preferences > General: exit when the last tab is closed; where the Open / Save dialogs start
+	bool exitLastTab = false;
+	int dialogDir = 0;               // 0 the current document's folder, 1 the last folder used, 2 dialogFolder
+	std::string dialogFolder, lastDialogDir;
+	bool surroundSel = true;         // Preferences > Editing: typing ( [ { " ' ` wraps the selection
 };
 
 std::string app_home();              // ~/.lexpad (NPP_HOME overrides): all settings, tempfiles, plugin config, UDLs
@@ -232,7 +237,7 @@ struct App {
 	GtkWidget* resultsBox = nullptr;
 	GtkWidget* resultsView = nullptr;
 	GtkTreeStore* resultsStore = nullptr;
-	GtkWidget* status[6] = {};
+	GtkWidget* status[7] = {};   // Notepad++'s six fields, then the zoom level
 	GtkWidget* recentMenu = nullptr;
 	GtkWidget* themeMenu = nullptr;
 	GtkWidget* pluginsMenu = nullptr;
@@ -328,6 +333,10 @@ void cmd_autocomplete(Doc* d, bool apiOnly, bool docOnly);
 void cmd_calltip(Doc* d);
 void cmd_lines(Doc* d, int op);
 void cmd_case(Doc* d, int op);
+void cmd_encode(Doc* d, int op);     // 0 URL encode, 1 URL decode, 2 Base64 encode, 3 Base64 decode
+bool surround_selection(Doc* d, gunichar c);   // typed ( [ { " ' ` with text selected
+std::string url_at(Doc* d, sptr_t pos);        // the link at a position, "" if none
+void editor_context_menu(Doc* d, sptr_t pos);  // main.cpp: the editor's right-click menu
 void cmd_bookmark(Doc* d, int op);
 void bookmark_margin_menu(Doc* d);   // right-click in the bookmark margin
 void set_tab_color(Doc* d, int c);   // Apply Colour to Tab (0 = none, 1-5)

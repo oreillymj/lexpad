@@ -16,7 +16,7 @@
 NPP      := ..
 SCI      := $(NPP)/scintilla
 LEX      := $(NPP)/lexilla
-PORT_VERSION := 0.20.0
+PORT_VERSION := 0.21.0
 NPP_VERSION  := $(shell sed -n 's/^\#define VERSION_PRODUCT_VALUE L"\([0-9.]*\).*/\1/p' $(NPP)/PowerEditor/src/resource.h 2>/dev/null)
 VERSION  ?= $(PORT_VERSION)+npp$(NPP_VERSION)
 PREFIX   ?= /usr
