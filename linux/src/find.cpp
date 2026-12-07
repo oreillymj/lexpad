@@ -1071,6 +1071,12 @@ void find_show(int mode)
 	gtk_editable_select_region(GTK_EDITABLE(e), 0, -1);
 }
 
+void find_in_files_in(const std::string& dir)
+{
+	find_show(M_FIF);
+	gtk_entry_set_text(GTK_ENTRY(gtk_bin_get_child(GTK_BIN(F.dirCombo))), dir.c_str());
+}
+
 // the Find dialog's options, for Preferences > Highlighting > Smart Highlighting > "Use Find dialog settings"
 bool find_dialog_options(bool& matchCase, bool& wholeWord)
 {

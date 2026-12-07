@@ -1,3 +1,19 @@
+lexpad (0.20.0+npp8.9.9.1) noble; urgency=low
+
+  * View > Folder as Workspace: one or more folders in a tree on the left
+    (File > Open Folder as Workspace, --workspace FOLDER, a folder given on
+    the command line or dropped on the window). Folders are read when
+    opened and follow changes on disk; double-click opens a file. Locate
+    Current File, Collapse All, hidden files and size/date columns are
+    options; the right-click menu has Find in Files, Open in File Manager,
+    Open Terminal Here, Copy Path / File Name, Refresh and Remove. The
+    folders are kept in the session.
+  * View > Document List: the open documents in a panel on the right.
+    A click switches to a document, middle-click or Delete closes it,
+    right-click shows the tab's menu; the Name and Path headers sort it.
+
+ -- Lexpad <noreply@localhost>  Mon, 07 Dec 2026 19:00:00 +0000
+
 lexpad (0.19.1+npp8.9.9.1) noble; urgency=low
 
   * FingerText no longer opens a tab with its upgrade notes (old Windows

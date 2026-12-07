@@ -344,13 +344,13 @@ static void dock_show(Panel* p, bool show)
 	gtk_notebook_set_current_page(nb, gtk_notebook_page_num(nb, p->w));
 }
 
-// a panel of the editor itself (View > Function List) in the plugins' dock areas
-void host_dock_add(GtkWidget* w, const wchar_t* name)
+// a panel of the editor itself (View > Function List, Document List, Folder as Workspace) in the plugins' dock areas
+void host_dock_add(GtkWidget* w, const wchar_t* name, bool left)
 {
 	tTbData td{};
 	td.hClient = w;
 	td.pszName = name;
-	td.uMask = DWS_DF_CONT_RIGHT;
+	td.uMask = left ? DWS_DF_CONT_LEFT : DWS_DF_CONT_RIGHT;
 	dock_register(&td);
 }
 

@@ -168,6 +168,11 @@ struct Settings {
 	std::string pairOpen[3], pairClose[3];
 	// View > Function List: shown, and sorted A to Z
 	bool funcList = false, funcListSort = false;
+	// View > Document List: shown, and its order (0 tab order, 1/2 name A-Z/Z-A, 3/4 path A-Z/Z-A)
+	bool docList = false;
+	int docListSort = 0;
+	// View > Folder as Workspace: shown, hidden files listed, size and date columns
+	bool workspace = false, wsHidden = false, wsColumns = false;
 	// Preferences > Margins/Border/Edge (Notepad++'s defaults)
 	int foldStyle = 3;               // 0 simple, 1 arrow, 2 circle tree, 3 box tree, 4 none
 	int borderWidth = 2;             // pixels around the editor (0-30)
@@ -305,7 +310,7 @@ void plugins_docks_hidden(bool hidden);                 // Distraction Free mode
 bool plugins_run_by_name(const std::string& spec);   // "Plugin/Item"
 bool plugins_plain_shortcut(GdkEventKey* e);          // a plugin shortcut without Ctrl/Alt, in a document
 GtkWidget* plugins_dock_wrap(GtkWidget* center);     // left/right/bottom dock areas for plugin panels
-void host_dock_add(GtkWidget* w, const wchar_t* name);   // the editor's own panels in those areas (right)
+void host_dock_add(GtkWidget* w, const wchar_t* name, bool left = false);   // the editor's own panels in those areas
 void host_dock_show(GtkWidget* w, bool show);
 std::vector<std::string> plugins_search_path();
 
@@ -338,6 +343,24 @@ void url_hotspots(Doc* d);           // underline the URLs in view
 bool doc_allows(Doc* d, int what);   // large file restriction: 0 autoc, 1 smart, 2 brace, 3 link
 std::string format_date_picture(GDateTime* dt, const std::string& pic);   // Windows date/time pictures
 
+// for the editor's panels (Document List, Folder as Workspace)
+GdkPixbuf* doc_state_icon(Doc* d);   // the tab's saved / unsaved / read-only icon
+bool doc_close(Doc* d);              // as the tab's close button
+void doc_tab_menu(Doc* d, GdkEvent* ev);   // the tab's right-click menu
+void open_terminal_in(const std::string& dir);
+void copy_text(const std::string& s);   // to the clipboard
+
+// doclist.cpp: View > Document List
+void doclist_toggle(bool show);
+void doclist_refresh();              // the tabs, or a document's name or state, changed
+
+// workspace.cpp: View > Folder as Workspace
+void workspace_toggle(bool show);
+void workspace_add_folder(const std::string& dir, bool show = true);
+void workspace_open_folder_dialog(); // File > Open Folder as Workspace...
+std::vector<std::string> workspace_roots();
+void workspace_set_roots(const std::vector<std::string>& roots);   // from the session (panel not shown)
+
 // funclist.cpp: View > Function List (Notepad++'s functionList/*.xml parsers)
 void funclist_toggle(bool show);
 void funclist_update(Doc* d);            // the document changed (switched to, saved, language)
@@ -346,6 +369,7 @@ void funclist_caret_moved(Doc* d);       // selects the function the caret is in
 
 // find.cpp
 void find_show(int mode);
+void find_in_files_in(const std::string& dir);   // the Find in Files tab with that directory
 void find_again(bool backward);
 void find_selected(bool backward);
 void goto_dialog();

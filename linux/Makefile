@@ -16,7 +16,7 @@
 NPP      := ..
 SCI      := $(NPP)/scintilla
 LEX      := $(NPP)/lexilla
-PORT_VERSION := 0.19.1
+PORT_VERSION := 0.20.0
 NPP_VERSION  := $(shell sed -n 's/^\#define VERSION_PRODUCT_VALUE L"\([0-9.]*\).*/\1/p' $(NPP)/PowerEditor/src/resource.h 2>/dev/null)
 VERSION  ?= $(PORT_VERSION)+npp$(NPP_VERSION)
 PREFIX   ?= /usr
@@ -32,7 +32,7 @@ ALL_CXXFLAGS = $(CXXFLAGS) -std=c++17 -Wall -Wno-unused-parameter -DGTK -DAPP_VE
                -Isdk/include -I$(SCI)/include -I$(LEX)/include $(GTK_CFLAGS) \
                -DNPP_REAL_SCINTILLA_H=\"$(abspath $(SCI))/include/Scintilla.h\"
 
-SRCS := src/main.cpp src/editor.cpp src/find.cpp src/langdata.cpp src/plugins.cpp src/win32compat.cpp src/udl.cpp src/funclist.cpp
+SRCS := src/main.cpp src/editor.cpp src/find.cpp src/langdata.cpp src/plugins.cpp src/win32compat.cpp src/udl.cpp src/funclist.cpp src/doclist.cpp src/workspace.cpp
 OBJS := $(SRCS:src/%.cpp=build/obj/%.o)
 
 # Scintilla (GTK backend) and Lexilla, compiled here from the repository's sources with the flags

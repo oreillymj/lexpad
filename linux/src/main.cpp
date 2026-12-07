@@ -202,6 +202,9 @@ static void load_settings()
 		s.autocStatus = std::clamp(s.autocStatus, 0, 2);
 		s.autocFromLen = std::clamp(s.autocFromLen, 1, 9);
 		gb("funcList", s.funcList); gb("funcListSort", s.funcListSort);
+		gb("docList", s.docList); gi("docListSort", s.docListSort);
+		s.docListSort = std::clamp(s.docListSort, 0, 4);
+		gb("workspace", s.workspace); gb("workspaceHidden", s.wsHidden); gb("workspaceColumns", s.wsColumns);
 		gb("snapshot", s.snapshot); gi("snapshotSeconds", s.snapshotSeconds);
 		// Margins/Border/Edge
 		gi("foldStyle", s.foldStyle); gi("borderWidth", s.borderWidth); gb("borderEdge", s.borderEdge);
@@ -277,6 +280,8 @@ static void save_settings()
 		ss(("matchedPairClose" + std::to_string(i + 1)).c_str(), s.pairClose[i]);
 	}
 	sb("funcList", s.funcList); sb("funcListSort", s.funcListSort);
+	sb("docList", s.docList); si("docListSort", s.docListSort);
+	sb("workspace", s.workspace); sb("workspaceHidden", s.wsHidden); sb("workspaceColumns", s.wsColumns);
 	sb("snapshot", s.snapshot); si("snapshotSeconds", s.snapshotSeconds);
 	si("foldStyle", s.foldStyle); si("borderWidth", s.borderWidth); sb("borderEdge", s.borderEdge);
 	ss("edgeColumns", s.edgeColumns); sb("edgeBackground", s.edgeBackground);
@@ -451,13 +456,19 @@ static GdkPixbuf* icon_pix(const std::string& rel, int size = 0)
 	return pb;
 }
 
+GdkPixbuf* doc_state_icon(Doc* d)
+{
+	const char* icon = SS(d->sci, SCI_GETREADONLY) ? "readonly" : doc_modified(d) ? "unsaved" : "saved";
+	return icon_pix(std::string("tabbar/") + icon + ".png", 16);
+}
+
 void update_tab(Doc* d)
 {
 	if (!d->tabLabel) return;
-	const char* icon = SS(d->sci, SCI_GETREADONLY) ? "readonly" : doc_modified(d) ? "unsaved" : "saved";
-	if (GdkPixbuf* pb = icon_pix(std::string("tabbar/") + icon + ".png", 16)) gtk_image_set_from_pixbuf(GTK_IMAGE(d->tabIcon), pb);
+	if (GdkPixbuf* pb = doc_state_icon(d)) gtk_image_set_from_pixbuf(GTK_IMAGE(d->tabIcon), pb);
 	gtk_label_set_text(GTK_LABEL(d->tabLabel), doc_title(d).c_str());
 	gtk_widget_set_tooltip_text(d->tabBox, d->path.empty() ? doc_title(d).c_str() : d->path.c_str());
+	doclist_refresh();
 }
 
 void update_title()
@@ -466,6 +477,7 @@ void update_title()
 	if (!d || !app.win) return;
 	std::string t = (doc_modified(d) ? "*" : "") + (d->path.empty() ? doc_title(d) : d->path) + " - " APP_NAME;
 	gtk_window_set_title(GTK_WINDOW(app.win), t.c_str());
+	doclist_refresh();   // the active document (or view) changed
 }
 
 void update_status()
@@ -1191,10 +1203,8 @@ static void cmd_open_folder()
 	g_free(uri);
 }
 
-static void cmd_open_terminal()
+void open_terminal_in(const std::string& dir)
 {
-	Doc* d = cur();
-	std::string dir = d && !d->path.empty() ? dirname_of(d->path) : g_get_home_dir();
 	const char* terms[] = {"x-terminal-emulator", "gnome-terminal", "konsole", "xfce4-terminal", "xterm"};
 	for (const char* t : terms) {
 		gchar* p = g_find_program_in_path(t);
@@ -1207,10 +1217,20 @@ static void cmd_open_terminal()
 	error_box("No terminal emulator found.");
 }
 
+static void cmd_open_terminal()
+{
+	Doc* d = cur();
+	open_terminal_in(d && !d->path.empty() ? dirname_of(d->path) : g_get_home_dir());
+}
+
 static void copy_to_clipboard(const std::string& s)
 {
 	gtk_clipboard_set_text(gtk_clipboard_get(GDK_SELECTION_CLIPBOARD), s.c_str(), -1);
 }
+
+void copy_text(const std::string& s) { copy_to_clipboard(s); }
+bool doc_close(Doc* d) { return close_doc(d); }
+void doc_tab_menu(Doc* d, GdkEvent* ev) { tab_menu(d, ev); }
 
 static void set_readonly(bool on)
 {
@@ -2633,6 +2653,10 @@ bool app_menu_command(int idm)
 	switch (idm) {
 	case IDM_FILE_NEW: new_doc(); return true;
 	case IDM_FILE_RENAME: cmd_rename(); return true;
+	case IDM_FILE_OPENFOLDERASWORKSPACE: workspace_open_folder_dialog(); return true;
+	case IDM_VIEW_DOCLIST: set_check("doclist", !app.set.docList); return true;
+	case IDM_VIEW_FILEBROWSER: set_check("workspace", !app.set.workspace); return true;
+	case IDM_VIEW_FUNC_LIST: set_check("funclist", !app.set.funcList); return true;
 	case IDM_EDIT_MULTISELECTALL: cmd_multiselect(true, 0); return true;
 	case IDM_EDIT_MULTISELECTALLMATCHCASE: cmd_multiselect(true, SCFIND_MATCHCASE); return true;
 	case IDM_EDIT_MULTISELECTALLWHOLEWORD: cmd_multiselect(true, SCFIND_WHOLEWORD); return true;
@@ -3025,6 +3049,7 @@ static GtkWidget* build_menus()
 	m = submenu(bar, "_File");
 	item(m, "_New", [] { new_doc(); }, "<Control>N");
 	item(m, "_Open...", cmd_open, "<Control>O");
+	item(m, "Open Folder as _Workspace...", [] { workspace_open_folder_dialog(); });
 	item(m, "Open Containing _Folder", cmd_open_folder);
 	item(m, "Open _Terminal Here", cmd_open_terminal);
 	item(m, "Re_load from Disk", cmd_reload);
@@ -3173,7 +3198,9 @@ static GtkWidget* build_menus()
 	check_item(m, "distraction", "Distraction Free Mode", false, [](bool on) { set_distraction_free(on); });
 	check_item(m, "toolbar", "Show Toolbar", app.set.showToolbar, [](bool on) { app.set.showToolbar = on; gtk_widget_set_visible(app.toolbar, on); });
 	sep(m);
+	check_item(m, "doclist", "Document List", app.set.docList, [](bool on) { app.set.docList = on; doclist_toggle(on); });
 	check_item(m, "funclist", "Function List", app.set.funcList, [](bool on) { app.set.funcList = on; funclist_toggle(on); });
+	check_item(m, "workspace", "Folder as Workspace", app.set.workspace, [](bool on) { app.set.workspace = on; workspace_toggle(on); });
 	sep(m);
 	sm = submenu(m, "Show Symbol");
 	check_item(sm, "ws", "Show Space and Tab", app.set.showWs, [](bool on) { app.set.showWs = on; for_all_views(); });
@@ -3381,6 +3408,11 @@ static void save_session()
 	g_key_file_set_integer(kf, "Session", "current", curIdx);
 	g_key_file_set_integer(kf, "Session", "current0", viewCurIdx[0]);
 	g_key_file_set_integer(kf, "Session", "current1", viewCurIdx[1]);
+	// View > Folder as Workspace's folders
+	std::vector<std::string> roots = workspace_roots();
+	std::vector<const gchar*> rp;
+	for (const auto& r : roots) rp.push_back(r.c_str());
+	if (!rp.empty()) g_key_file_set_string_list(kf, "Workspace", "folders", rp.data(), rp.size());
 	g_key_file_save_to_file(kf, cfg_file("session.ini").c_str(), nullptr);
 	g_key_file_free(kf);
 }
@@ -3479,6 +3511,12 @@ static void restore_session()
 		for (Doc* vc : viewCur)
 			if (vc) switch_to(vc);   // each view's current tab, then the active one last
 		if (curDoc) switch_to(curDoc);
+		gsize nf = 0;
+		if (gchar** folders = g_key_file_get_string_list(kf, "Workspace", "folders", &nf, nullptr)) {
+			std::vector<std::string> roots(folders, folders + nf);
+			g_strfreev(folders);
+			workspace_set_roots(roots);
+		}
 	}
 	g_key_file_free(kf);
 }
@@ -3754,7 +3792,9 @@ static void build_window()
 			gchar** uris = gtk_selection_data_get_uris(sd);
 			for (gchar** u = uris; u && *u; ++u) {
 				gchar* p = g_filename_from_uri(*u, nullptr, nullptr);
-				if (p) { open_file(p); g_free(p); }
+				if (p && g_file_test(p, G_FILE_TEST_IS_DIR)) workspace_add_folder(p);   // a folder opens as a workspace
+				else if (p) open_file(p);
+				g_free(p);
 			}
 			g_strfreev(uris);
 		}), nullptr);
@@ -3954,6 +3994,15 @@ static void ensure_window()
 		set_check("funclist", false);
 		app.syncing = false;
 	}
+	// Document List and Folder as Workspace open as they were left (the workspace's folders come
+	// from the session)
+	if (app.set.docList) doclist_toggle(true);
+	if (app.set.workspace && !workspace_roots().empty()) workspace_toggle(true);
+	else if (app.set.workspace) {
+		app.syncing = true;
+		set_check("workspace", false);
+		app.syncing = false;
+	}
 	restart_snapshot_timer();
 	if (all_docs().empty()) new_doc();
 	gtk_widget_show(app.win);
@@ -3998,7 +4047,8 @@ static void on_open(GApplication*, GFile** files, gint n, const gchar* hint, gpo
 	for (gint i = 0; i < n; ++i) {
 		gchar* p = g_file_get_path(files[i]);
 		if (!p) continue;
-		goto_line_column(open_file(p), line, col);
+		if (g_file_test(p, G_FILE_TEST_IS_DIR)) workspace_add_folder(p);   // a folder opens as a workspace
+		else goto_line_column(open_file(p), line, col);
 		g_free(p);
 	}
 	gtk_window_present(GTK_WINDOW(app.win));
@@ -4051,7 +4101,9 @@ int main(int argc, char** argv)
 		return 0;
 	}
 	if (argc == 2 && (!strcmp(argv[1], "--help") || !strcmp(argv[1], "-h"))) {
-		printf("Usage: lexpad [-multiInst] [-nosession] [-openSession SESSIONFILE] [-nLINE] [-cCOLUMN] [FILE...]\n");
+		printf("Usage: lexpad [-multiInst] [-nosession] [-openSession SESSIONFILE] [-nLINE] [-cCOLUMN]\n"
+		       "              [--workspace FOLDER] [-openFoldersAsWorkspace FOLDER...] [FILE|FOLDER...]\n"
+		       "A folder opens in View > Folder as Workspace.\n");
 		return 0;
 	}
 	bool multi = false;
@@ -4062,6 +4114,8 @@ int main(int argc, char** argv)
 		if (!strcmp(argv[i], "-multiInst") || !strcmp(argv[i], "--new-instance")) multi = true;
 		else if (!strcmp(argv[i], "-nosession")) app.noSession = true;
 		else if (!strcmp(argv[i], "-openSession") && i + 1 < argc) sessionFiles.push_back(argv[++i]);
+		else if (!strcmp(argv[i], "--workspace") && i + 1 < argc) args.push_back(argv[++i]);   // folders open as workspaces anyway
+		else if (!strcmp(argv[i], "-openFoldersAsWorkspace")) continue;                        // (Notepad++'s option)
 		else if ((argv[i][0] == '-' && (argv[i][1] == 'n' || argv[i][1] == 'c')) && argv[i][2] && strspn(argv[i] + 2, "0123456789") == strlen(argv[i] + 2))
 			(argv[i][1] == 'n' ? gotoLine : gotoCol) = atol(argv[i] + 2);
 		else args.push_back(argv[i]);
